@@ -11,8 +11,11 @@
   </PropertyGroup>
   <Target Name="RequireProjectLibrary" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(ProjectsDll)')" Text="Build Valinor.Projects in Release and specify -p:ValinorRoot=... for that checkout." />
+    <Error Condition="!Exists('$(ValinorRoot)/contracts/v1/NoteProtocol.cs')" Text="The VALINOR v1 wire contract is required." />
   </Target>
   <ItemGroup>
     <Reference Include="Valinor.Projects" HintPath="$(ProjectsDll)" />
+    <Compile Include="$(ValinorRoot)/contracts/v1/NoteProtocol.cs" Link="HostProtocol.cs" />
+    <None Update="view/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

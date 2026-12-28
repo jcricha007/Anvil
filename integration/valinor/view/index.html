@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ANVIL · Model review</title>
+  <link rel="stylesheet" href="review.css">
+  <script defer src="review.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <strong>ANVIL</strong>
+    <span>Model review</span>
+    <small>Read only</small>
+  </header>
+  <p id="status" role="status">Waiting for a saved model.</p>
+  <section id="review" hidden>
+    <div class="identity"><h1 id="kind"></h1><span id="size"></span></div>
+    <dl id="figures">
+      <div><dt>Nodes</dt><dd id="nodes"></dd></div>
+      <div><dt>Elements</dt><dd id="elements"></dd></div>
+      <div><dt>Bodies</dt><dd id="bodies"></dd></div>
+      <div><dt>Load cases</dt><dd id="cases"></dd></div>
+      <div><dt>Supports</dt><dd id="supports"></dd></div>
+      <div><dt>Loads</dt><dd id="loads"></dd></div>
+    </dl>
+    <p>Counts cover records saved in the input. Generated meshes and solver results are outside this review.</p>
+    <h2>Model SHA-256</h2>
+    <code id="digest"></code>
+    <h2><label for="note">Review record</label></h2>
+    <textarea id="note" readonly spellcheck="false" autocomplete="off" rows="4"></textarea>
+  </section>
+</main>
+</body>
+</html>

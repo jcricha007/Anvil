@@ -105,6 +105,11 @@ internal static class Program
     {
         try
         {
+            if (args is ["--hosted"])
+            {
+                Review.RunAsync(Console.OpenStandardInput(), Console.OpenStandardOutput()).GetAwaiter().GetResult();
+                return 0;
+            }
             if (args.Length != 0) throw new InvalidDataException("Unexpected arguments.");
             Console.InputEncoding = Console.OutputEncoding = new UTF8Encoding(false, true);
             var job = JsonSerializer.Deserialize<Request>(Console.ReadLine() ?? "", new JsonSerializerOptions
