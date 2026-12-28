@@ -17,7 +17,15 @@ if ($LASTEXITCODE) { throw "ANVIL bridge build failed" }
 
 Keep the Release directory together. A wheel installation or separate deployment can set `ANVIL_VALINOR_BRIDGE` to the absolute path of its trusted `AnvilBridge.exe`. The helper and project library stay local. A document cannot choose an executable.
 
-## Try a structural project
+## From the desktop
+
+1. In 3D open **Exchange → VALINOR project copies**. For a project with multiple load cases, use **VALINOR** inside its structural editor so the entire project is captured. The classic desktop opens a separate browser for saved JSON files.
+2. Choose **Current editor** or **Choose JSON** and then **New project**. The browser selects the verified copy. An editor snapshot leaves the original editor's save status intact.
+3. To inspect an existing file, select **Browse project** or run `python run_anvil.py --open Frame.valinor`. Select a document and use **Review model**. The revision selector includes earlier project states. **Add to copy** and **Revise in copy** are available only on the current revision.
+4. **Open a copy** asks for a fresh JSON path. Plane stress, 2D meshes and mesh projects, solid meshes, static, modal, linear buckling, nonlinear and structural projects open in a separate editor. ANVIL checks the digest again at launch. For other analysis inputs, use the saved JSON in the corresponding tool. **Extract JSON** always stops after saving.
+5. Use **Add to copy** for a new document or **Revise in copy** to replace the selected document in a new file. Confirm its name and ID. Reopen the new project in VALINOR after the transfer finishes.
+
+## Try a structural project from PowerShell
 
 ```powershell
 $model = ".\structures\anvil\examples\structural-project.json"
@@ -52,7 +60,7 @@ Install the test dependencies from the [main guide](../../README.md). Build the 
 
 ```powershell
 dotnet build tests\valinor\ProjectProbe.csproj -c Release -p:ValinorRoot="$hostRoot"
-& $python -m pytest -c pytest.ini -q -rs tests/test_valinor_projects.py
+& $python -m pytest -c pytest.ini -q -rs tests/test_valinor_projects.py tests/test_valinor_desktop.py
 ```
 
 On VALINOR builds that do not recognize ANVIL, **Files** preserves and exports these documents. This bridge does not register an application or grant installation rights.

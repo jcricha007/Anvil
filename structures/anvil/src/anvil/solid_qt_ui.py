@@ -101,7 +101,7 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
         from .contact_ui import ContactDialog
         ContactDialog(self).exec()
 
-    def __init__(self, *, hosted=False):
+    def __init__(self, *, hosted=False, startup_preset=True):
         super().__init__()
         self._hosted = hosted
         self.setWindowTitle("ANVIL | 3D engineering workbench")
@@ -143,7 +143,8 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
         self.timer.timeout.connect(self.poll)
         self.timer.start(100)
         self._preset_directory = None
-        self.load_vulcan_preset(initial=True)
+        if startup_preset:
+            self.load_vulcan_preset(initial=True)
         self.build_navigation()
 
     def showEvent(self, event):
@@ -513,6 +514,9 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
             self.workflow_actions.append((group, action))
         action = menus["Exchange"].addAction("Review WHISPER exported run")
         action.triggered.connect(self.open_whisper_exchange)
+        self.workflow_actions.append(("Exchange", action))
+        action = menus["Exchange"].addAction("VALINOR project copies…")
+        action.triggered.connect(self.open_valinor)
         self.workflow_actions.append(("Exchange", action))
         action = menus["Exchange"].addAction("CFD pressure load case / results")
         action.triggered.connect(self.open_pressure_study)
@@ -1853,6 +1857,34 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
         except Exception as exc:
             self.error(exc)
 
+    def open_valinor(self):
+        if self.busy:
+            return
+        from .valinor_ui import ProjectDialog
+
+        def current():
+            if self.busy or self.geometry_dirty or self.surface_preview is not None:
+                raise ValueError("Open or generate a current structural mesh before copying a solid.")
+            return self.solid_document()
+
+        ProjectDialog(self, current=current if self.mesh is not None else None).exec()
+
+    def solid_document(self):
+        if self.value("analysis") == "Nonlinear static":
+            return self.active_nonlinear()
+        if self.value("analysis") != "Static":
+            return self.active_eigen()
+        return self.active_case()
+
+    def display_static_model(self, case):
+        self.inputs["analysis"].setCurrentText("Static")
+        self.set_mesh(case.mesh)
+        self.case = case
+        self.inputs["E"].setText(str(case.material.young_modulus_pa))
+        self.inputs["nu"].setText(str(case.material.poisson_ratio))
+        self.refresh_tree()
+        self.redraw()
+
     def open_model(self):
         if getattr(self, '_skyfall_project_action', None):
             return self._skyfall_project_action('open')
@@ -1876,14 +1908,7 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
 
                 self.load_eigen_model(SolidEigenRequest.model_validate_json(raw))
                 return
-            c = SolidCase.model_validate_json(raw)
-            self.inputs["analysis"].setCurrentText("Static")
-            self.set_mesh(c.mesh)
-            self.case = c
-            self.inputs["E"].setText(str(c.material.young_modulus_pa))
-            self.inputs["nu"].setText(str(c.material.poisson_ratio))
-            self.refresh_tree()
-            self.redraw()
+            self.display_static_model(SolidCase.model_validate_json(raw))
         except Exception as exc:
             self.error(exc)
 
@@ -1891,13 +1916,7 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
         if getattr(self, '_skyfall_project_action', None):
             return self._skyfall_project_action('save')
         try:
-            c = (
-                self.active_nonlinear()
-                if self.value("analysis") == "Nonlinear static"
-                else self.active_eigen()
-                if self.value("analysis") != "Static"
-                else self.active_case()
-            )
+            c = self.solid_document()
             path, _ = Q.QFileDialog.getSaveFileName(
                 self, "Save model", "solid-model.json", "ANVIL model (*.json)"
             )

@@ -240,6 +240,7 @@ class StructuralProjectEditor(Q.QDialog):
         for label, slot in [
             ("Validate project", self.validate_ui),
             ("Save project…", self.save),
+            ("VALINOR…", self.open_valinor),
             ("Solve all cases", self.solve),
         ]:
             b = Q.QPushButton(label)
@@ -431,6 +432,11 @@ class StructuralProjectEditor(Q.QDialog):
             )
         except Exception as exc:
             self.message.setText(str(exc))
+
+    def open_valinor(self):
+        from .valinor_ui import ProjectDialog
+
+        ProjectDialog(self, current=self.project).exec()
 
     def save(self):
         try:

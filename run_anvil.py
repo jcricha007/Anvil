@@ -72,6 +72,7 @@ def main(argv=None):
     mode.add_argument("--version", action="store_true", help="Print the ANVIL version.")
     mode.add_argument("--cli", nargs=argparse.REMAINDER, help="Pass remaining arguments to the ANVIL CLI.")
     mode.add_argument("--valinor", nargs=argparse.REMAINDER, help="Transfer saved VALINOR models.")
+    mode.add_argument("--open", type=Path, help="Open a VALINOR project browser or native model.")
     options = parser.parse_args(argv)
     try:
         anvil = use_checkout()
@@ -80,6 +81,10 @@ def main(argv=None):
             return 0
         if options.check:
             return check(anvil)
+        if options.open:
+            from anvil.valinor_launch import open_file
+
+            return open_file(options.open)
         if options.valinor is not None:
             from anvil.valinor import main as exchange
 
