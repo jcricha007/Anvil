@@ -71,6 +71,7 @@ def main(argv=None):
     mode.add_argument("--2d", dest="planar", action="store_true", help="Open the classic Tk desktop.")
     mode.add_argument("--version", action="store_true", help="Print the ANVIL version.")
     mode.add_argument("--cli", nargs=argparse.REMAINDER, help="Pass remaining arguments to the ANVIL CLI.")
+    mode.add_argument("--valinor", nargs=argparse.REMAINDER, help="Transfer saved VALINOR models.")
     options = parser.parse_args(argv)
     try:
         anvil = use_checkout()
@@ -79,6 +80,10 @@ def main(argv=None):
             return 0
         if options.check:
             return check(anvil)
+        if options.valinor is not None:
+            from anvil.valinor import main as exchange
+
+            return exchange(options.valinor or ["--help"])
         if options.cli is not None:
             from anvil.cli import main as cli
 
