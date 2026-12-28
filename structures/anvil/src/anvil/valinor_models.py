@@ -146,7 +146,11 @@ def read_bytes(path):
 
 def describe(raw):
     """A path-free review record. Never include filenames, material names or solver options."""
-    kind, model = decode(raw)
+    return _summary(raw, *decode(raw))
+
+
+def _summary(raw, kind, model):
+    """Summarize a validated model without parsing the same mesh twice."""
     case = getattr(model, "case", model)
     if kind == "mesh_project_study":
         case = model.project
