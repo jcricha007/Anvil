@@ -1,0 +1,58 @@
+# ANVIL and VALINOR project exchange
+
+ANVIL stores the original UTF-8 bytes of each selected model in a portable project. Close the project in VALINOR before transfer. Every create, add, revise and extract operation needs a fresh output path. These operations never update the source file or run an analysis.
+
+## Build the optional bridge
+
+The native desktop and `--valinor preview` work without .NET. To exchange projects, use a trusted VALINOR checkout with its Windows x64 .NET 10 SDK and the M6 project library. From the Anvil repository root, adjust the first path for your checkout.
+
+```powershell
+$hostRoot = (Resolve-Path ..\VALINOR).Path
+$python = ".\.venv\Scripts\python.exe"
+dotnet build "$hostRoot\src\Valinor.Projects\Valinor.Projects.csproj" -c Release
+if ($LASTEXITCODE) { throw "Build the VALINOR project library first" }
+dotnet build integration\valinor\AnvilBridge.csproj -c Release -p:ValinorRoot="$hostRoot"
+if ($LASTEXITCODE) { throw "ANVIL bridge build failed" }
+```
+
+Keep the Release directory together. A wheel installation or separate deployment can set `ANVIL_VALINOR_BRIDGE` to the absolute path of its trusted `AnvilBridge.exe`. The helper and project library stay local. A document cannot choose an executable.
+
+## Try a structural project
+
+```powershell
+$model = ".\structures\anvil\examples\structural-project.json"
+& $python run_anvil.py --valinor preview $model
+& $python run_anvil.py --valinor create $model Frame.valinor
+$p = & $python run_anvil.py --valinor list Frame.valinor | ConvertFrom-Json
+$p.documents | Format-Table id, name, owner, format, sequence, supported
+$id = $p.documents[0].id
+& $python run_anvil.py --valinor review Frame.valinor --expected $p.snapshot --document $id
+& $python run_anvil.py --valinor extract Frame.valinor Edit.json --expected $p.snapshot --document $id
+```
+
+Open the extracted structural project in the 3D load-case editor and save the revised model to `Edit.json`. For a static, modal, buckling or nonlinear solid use **Open model**. For a plane-stress case use **Open case** in the classic desktop.
+
+```powershell
+& $python run_anvil.py --valinor revise Frame.valinor Edit.json Revised.valinor --expected $p.snapshot --document $id
+& $python run_anvil.py --valinor add Frame.valinor .\structures\anvil\examples\modal-solid.json Pair.valinor --expected $p.snapshot
+$q = & $python run_anvil.py --valinor list Revised.valinor | ConvertFrom-Json
+$rev = $q.history[-1].id
+& $python run_anvil.py --valinor extract Revised.valinor Original.json --expected $q.snapshot --document $id --revision $rev
+```
+
+- **List** exposes document IDs, owners, formats, sizes, hashes, edit sequences and revision IDs. Names may repeat. Use a document ID and the inspected project snapshot for a transfer. Reinspect after a project changes.
+- **Add** creates a document. **Revise** retains its ID and name, advances its sequence and records the previous project contents in history. Use **Add** for an unrelated model. Only current documents can be revised. Historical versions support list, review and extract.
+- **Review** verifies a selected model in temporary storage and returns counts and an identity digest. The summary contains no paths or case names. Draft validation confirms the saved structure only. It grants no permission to run a solver.
+- The proposed owner is `anvil.fea`, the format is `anvil-model/1` and the producer is ANVIL `0.40.0`. The [model registry](../../structures/anvil/src/anvil/valinor_models.py) covers saved 2D cases, mesh projects, structural load cases, solids, dynamics, thermal, contact, shells, laminate and other native inputs. Each model must fit within 128 MiB. The whole project can be larger. Leave temporary disk space for the verified project and its chunks.
+- ANVIL preserves other tools' documents and previous revisions as opaque content. Only the selected JSON file is collected. Linked geometry, solver folders, fitted assemblies and external evidence remain separate. Review saved model metadata before sharing a project.
+
+## Local verification
+
+Install the test dependencies from the [main guide](../../README.md). Build the extra test executable to exercise a real host save with unrelated content spanning multiple chunks, an unknown owner, a future format and an invalid model. Tests use temporary files.
+
+```powershell
+dotnet build tests\valinor\ProjectProbe.csproj -c Release -p:ValinorRoot="$hostRoot"
+& $python -m pytest -c pytest.ini -q -rs tests/test_valinor_projects.py
+```
+
+On VALINOR builds that do not recognize ANVIL, **Files** preserves and exports these documents. This bridge does not register an application or grant installation rights.

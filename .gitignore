@@ -13,3 +13,8 @@ dist/
 /structures/anvil/docs/*_RESULTS.json
 /structures/anvil/docs/*_EVIDENCE.json
 /structures/anvil/docs/STARRED_REPOSITORIES*
+*.valinor
+/integration/valinor/**/bin/
+/integration/valinor/**/obj/
+/tests/valinor/**/bin/
+/tests/valinor/**/obj/

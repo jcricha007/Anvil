@@ -31,6 +31,8 @@ Use the virtual environment's Python for these commands. Installing the package 
 
 ## Optional connections
 
+[VALINOR project exchange](integration/valinor/README.md) supports creating, inspecting and revising project copies, with extraction of current and historical ANVIL models. Try `python run_anvil.py --valinor preview structures/anvil/examples/structural-project.json` without installing the host.
+
 Independent CAD, meshing and structural workflows run without the suite host. External solvers and companion applications have their own installation requirements.
 
 | Workflow | Additional requirement |
