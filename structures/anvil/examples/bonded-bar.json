@@ -1,0 +1,15 @@
+{
+  "kind": "bonded_bar",
+  "segments": [
+    {"name": "left", "length_m": 0.04,
+     "material": {"name": "Verification material A", "young_modulus_pa": 70000000000, "poisson_ratio": 0}},
+    {"name": "right", "length_m": 0.06,
+     "material": {"name": "Verification material B", "young_modulus_pa": 210000000000, "poisson_ratio": 0}}
+  ],
+  "width_m": 0.02,
+  "height_m": 0.02,
+  "mesh_size_m": 0.015,
+  "mode": "tension",
+  "force_n": 1000,
+  "timeout_s": 120
+}

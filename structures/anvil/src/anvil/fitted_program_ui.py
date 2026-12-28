@@ -1,0 +1,316 @@
+"""Installed assembly study forms. Each result belongs to one immutable baseline."""
+import json
+
+from PySide6 import QtCore, QtWidgets as Q
+from .fitted_case import digest
+
+
+def definitions(review):
+    adhesive = [g["label"] for g in review["connector_settings"] if g["kind"] == "adhesive" and g["count"] <= 64]
+    return {
+        "materials": ("FOUNDRY and COREWEAVE substitutions",
+            "Apply complete FOUNDRY documents or a retained COREWEAVE zone to named C3D4 members. "
+            "Use one flat member per zone. Confirm installed axes, thickness and area. "
+            "Specify transverse properties separately. Original inputs stay intact.",
+            [("foundry", "FOUNDRY cards", {}), ("sections", "COREWEAVE zones", {})]),
+        "campaign": ("Load combinations and envelopes",
+            "Multiply each load family independently. Acceleration includes equipment. "
+            "Individual event factors override the family factor by row number starting at 1. "
+            "A missing pressure field stays absent. Verify each case against your loading plan.",
+            [("cases", "", "cases")]),
+        "modes": ("Natural frequencies",
+            "Restrained, undamped modes. Include structural density and installed CG point masses. "
+            "Pin inertia and equipment rotary inertia are omitted.", [("count", "Modes", 6)]),
+        "buckling": ("Elastic buckling",
+            "Find positive multipliers of this restrained load from solid initial stress. "
+            "The trial assumes linear joints and proportional loading. Inspect mesh sensitivity.",
+            [("count", "Modes", 4)]),
+        "failure": ("Composite ply failure",
+            "Select a retained laminate, enter in-plane allowables in MPa for each exact material revision "
+            "and an applied stress factor. The screen checks ply maximum stress. Through-thickness failure "
+            "and progressive damage require a separate assessment.",
+            [("sections", "COREWEAVE zones", {}), ("limits", "Ply limits", [
+                dict(name="", revision="", source="", condition="", xt_mpa=None, xc_mpa=None,
+                     yt_mpa=None, yc_mpa=None, s12_mpa=None)]), ("factor", "Factor ≥ 1", float)]),
+        "fatigue": ("Isotropic fatigue damage",
+            "Use fully reversed proportional loading only. Enter the exact material name shown in Members. "
+            "Supply increasing stress amplitudes [MPa] paired with decreasing life [cycles]. "
+            "Factors multiply the selected member’s peak von Mises stress. Resolve local peaks first.",
+            [("member", "Member", tuple(sorted(review["cards"]))), ("material", "Material", str),
+             ("source", "Curve source and revision", str), ("condition", "Condition", str),
+             ("curve", "S-N points", [[None, None], [None, None]]),
+             ("blocks", "Duty blocks", [dict(amplitude_factor=None, cycles=None)])]),
+        "benchmark": ("Axial benchmark",
+            "Independently solve a 10 mm cube under 400 N with both tetrahedron orders. "
+            "Compare movement, reaction and strain energy with the closed form.", []),
+        "measurements": ("Compare measured displacement",
+            "Use installed XYZ coordinates. Match the fixture, load and assembly revision. "
+            "Use signed readings and positive absolute tolerances in mm.",
+            [("source", "Test source and revision", str), ("fixture", "Fixture and loading", str),
+             ("readings", "Readings", "csv")]),
+        "routes": ("Load paths and service openings",
+            "Check the loss of each joint and member. Hatch bounds come from the mesh. "
+            "For openings without a panel supply boxes in installed mm. Each entry needs "
+            "name, skin, minimum_mm and maximum_mm. The last two are XYZ arrays. "
+            "Intersections are conservative. Check the actual trimmed faces in HELIX.",
+            [("boxes", "Optional service boxes", [])]),
+        "clamp": ("Clamped bond and friction",
+            "Add a self-balanced, constant preload clamp in parallel with one bonded patch. "
+            "Use the normal from B toward A. The bond stays elastic after opening. "
+            "Check sensitivity to load increments. Enter total clamp stiffnesses.",
+            [("joint", "Bond A | B", tuple(adhesive)), ("normal_b_to_a", "Normal XYZ", "xyz"),
+             ("preload_n", "Preload [N]", float), ("friction", "Friction coefficient", float),
+             ("normal_n_m", "Normal [N/m]", float), ("shear_n_m", "Shear [N/m]", float),
+             ("increments", "Load increments", 12)]),
+    }
+
+
+def add_rows(parent, value):
+    items = value.items() if isinstance(value, dict) else enumerate(value, 1)
+    for key, v in items:
+        label = str(key).replace("_", " ") if isinstance(key, str) else f"Row {key}"
+        if isinstance(v, (dict, list)):
+            row = Q.QTreeWidgetItem(parent, [label, f"{len(v)} entries"])
+            add_rows(row, v)
+        else:
+            text = f"{v:.7g}" if isinstance(v, float) else str(v) if v is not None else "Unassessed"
+            Q.QTreeWidgetItem(parent, [label, text])
+
+
+class Studies(Q.QWidget):
+    def __init__(self, host):
+        super().__init__()
+        self.host = host
+        layout = Q.QVBoxLayout(self)
+        self.kind = Q.QComboBox()
+        layout.addWidget(self.kind)
+        self.notes = Q.QLabel()
+        self.notes.setWordWrap(True)
+        layout.addWidget(self.notes)
+        self.form = Q.QFormLayout()
+        self.form.setRowWrapPolicy(Q.QFormLayout.WrapLongRows)
+        container = Q.QWidget()
+        container.setLayout(self.form)
+        self.scroll = Q.QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setWidget(container)
+        self.scroll.setMinimumHeight(140)
+        layout.addWidget(self.scroll, 2)
+        actions = Q.QHBoxLayout()
+        self.run = Q.QPushButton("Run study")
+        self.save = Q.QPushButton("Export evidence…")
+        actions.addWidget(self.run)
+        self.printable = Q.QPushButton("HTML report…")
+        self.printable.clicked.connect(self.report)
+        actions.addWidget(self.save)
+        actions.addWidget(self.printable)
+        layout.addLayout(actions)
+        self.tree = Q.QTreeWidget()
+        self.tree.setHeaderLabels(["Result", "Value"])
+        self.tree.setAlternatingRowColors(True)
+        self.tree.setColumnWidth(0, 230)
+        self.tree.itemDoubleClicked.connect(self.isolate)
+        layout.addWidget(self.tree, 1)
+        self.kind.currentIndexChanged.connect(self.choose)
+        self.run.clicked.connect(self.submit)
+        self.save.clicked.connect(self.export)
+        self.reset(None)
+
+    def isolate(self, item, *_):
+        if not self.review:
+            return
+        while item:
+            for name in self.review["cards"]:
+                if name.replace("_", " ") == item.text(0):
+                    idx = self.host.member.findData(name)
+                    if idx >= 0:
+                        self.host.member.setCurrentIndex(idx)
+                    return
+            item = item.parent()
+
+    def reset(self, review):
+        self.review = review
+        self.options = definitions(review) if review else {}
+        with QtCore.QSignalBlocker(self.kind):
+            self.kind.clear()
+            for key, (title, _, _) in self.options.items():
+                self.kind.addItem(title, key)
+        self.choose()
+
+    def clear(self, *_):
+        self.record = None
+        self.save.setEnabled(False)
+        self.printable.setEnabled(False)
+        review = self.host.review
+        if review and review.get("study_layers"):
+            selector = self.host.field
+            if selector.currentText() in review["study_layers"]:
+                selector.setCurrentIndex(0)
+            with QtCore.QSignalBlocker(selector):
+                for title in review.pop("study_layers"):
+                    index = selector.findText(title)
+                    if index >= 0:
+                        selector.removeItem(index)
+        self.tree.clear()
+
+    def choose(self, *_):
+        self.clear()
+        while self.form.rowCount():
+            self.form.removeRow(0)
+        self.fields = {}
+        key = self.kind.currentData()
+        self.run.setEnabled(bool(key))
+        self.scroll.setVisible(bool(key and self.options[key][2]))
+        if not key:
+            self.notes.setText("Solve or reopen an installed assembly to run a study.")
+            return
+        _, note, fields = self.options[key]
+        self.notes.setText(note)
+        for name, label, spec in fields:
+            if name in ("limits", "blocks", "curve"):
+                from .fitted_evidence_ui import DataTable
+                widget = DataTable(name, spec)
+                widget.changed.connect(self.clear)
+                read = widget.values
+            elif spec == "csv":
+                from .fitted_validation import HEADER
+                widget = Q.QPlainTextEdit(",".join(HEADER)+"\n")
+                widget.setMaximumHeight(130)
+                widget.textChanged.connect(self.clear)
+                button = Q.QPushButton("Read instrument CSV…")
+                button.clicked.connect(lambda _, w=widget: self.csv(w))
+                self.form.addRow(button)
+                read = widget.toPlainText
+            elif spec == "cases":
+                from .fitted_campaign_ui import CaseTable
+                widget = CaseTable(self.review)
+                widget.changed.connect(self.clear)
+                read = widget.values
+            elif isinstance(spec, tuple):
+                widget = Q.QComboBox()
+                widget.addItems(spec)
+                widget.currentIndexChanged.connect(self.clear)
+                if not spec:
+                    widget.addItem("Unavailable on this model")
+                    self.run.setEnabled(False)
+                read = widget.currentText
+            elif isinstance(spec, (dict, list)):
+                widget = Q.QPlainTextEdit(json.dumps(spec, indent=2))
+                widget.setMaximumHeight(140)
+                widget.textChanged.connect(self.clear)
+                read = lambda w=widget: json.loads(w.toPlainText())
+                if name in ("foundry", "sections"):
+                    button = Q.QPushButton("Assign to member…")
+                    button.clicked.connect(lambda _, k=name, w=widget: self.assign(k, w))
+                    self.form.addRow(button)
+            else:
+                widget = Q.QLineEdit()
+                widget.textChanged.connect(self.clear)
+                if spec == "xyz":
+                    widget.setPlaceholderText("X, Y, Z")
+                    read = lambda w=widget: [float(v) for v in w.text().replace(",", " ").split()]
+                elif isinstance(spec, int):
+                    widget.setText(str(spec))
+                    read = lambda w=widget: int(w.text())
+                else:
+                    read = lambda w=widget, fn=spec: fn(w.text().strip())
+            self.form.addRow(label, widget)
+            self.fields[name] = read
+
+    def csv(self, editor):
+        from .beam_archives import _bytes
+        from pathlib import Path
+        path, _ = Q.QFileDialog.getOpenFileName(self, "Read instrument data", "", "CSV (*.csv)")
+        if path:
+            try:
+                editor.setPlainText(_bytes(Path(path), 256*1024).decode("utf-8-sig"))
+            except (ValueError, OSError) as exc:
+                self.host.status.setText(str(exc))
+
+    def report(self):
+        if not self.record:
+            return
+        from .fitted_report import html
+        path, _ = Q.QFileDialog.getSaveFileName(self, "Save printable study", "study.html", "HTML (*.html)")
+        if path:
+            try:
+                content = html(self.record)
+                with open(path, "x", encoding="utf-8") as stream:
+                    stream.write(content)
+            except (ValueError, OSError) as exc:
+                self.host.status.setText(str(exc))
+
+    def assign(self, kind, editor):
+        from .beam_archives import _bytes
+        from pathlib import Path
+        part, ok = Q.QInputDialog.getItem(self, "Assign material", "Installed member",
+                                           [b["name"] for b in self.review["bodies"]], 0, False)
+        if not ok:
+            return
+        path, _ = Q.QFileDialog.getOpenFileName(self, "Material card or retained zone", "", "JSON (*.json);;All files (*)")
+        if not path:
+            return
+        try:
+            doc = json.loads(_bytes(Path(path), 1024**2))
+            values = json.loads(editor.toPlainText())
+            if not isinstance(values, dict) or not isinstance(doc, dict):
+                raise ValueError("Use a JSON object.")
+            if kind == "sections":
+                from .composite_laminates import ZoneSource
+                origin = ZoneSource.model_validate(doc.get("origin", doc))
+                row = dict(origin=origin.model_dump(mode="json"))
+                for k in ("e3_pa", "g13_pa", "g23_pa", "source"):
+                    text, ok = Q.QInputDialog.getText(self, "Transverse properties", k)
+                    if not ok:
+                        return
+                    row[k] = text if k == "source" else float(text)
+                values[part] = row
+            else:
+                from skyfall.foundry import Card
+                values[part] = Card.from_document(doc).document
+            editor.setPlainText(json.dumps(values, indent=2, allow_nan=False))
+        except (ValueError, TypeError, ImportError, OSError, KeyError) as exc:
+            self.host.status.setText(str(exc)[:400])
+
+    def submit(self):
+        try:
+            values = {}
+            for name, read in self.fields.items():
+                values[name] = read()
+            json.dumps(values, allow_nan=False)
+            self.clear()
+            self.host.verify("program", study=self.kind.currentData(), inputs=values)
+        except (TypeError, ValueError) as exc:
+            self.host.status.setText(f"Check {name} / {exc}")
+
+    def accept(self, receipt):
+        data = receipt["data"]
+        if (not self.review or any(data[k] != self.review[k] for k in ("pin", "report"))
+                or data["study"] != self.kind.currentData() or digest(data) != receipt["sha256"]):
+            raise ValueError("The selected study has changed.")
+        self.clear()
+        self.record = receipt
+        add_rows(self.tree, data["results"])
+        self.tree.expandToDepth(0)
+        self.save.setEnabled(True)
+        self.printable.setEnabled(True)
+        from .fitted_report import layers
+        maps = layers(data)
+        note = "Study complete. Review assumptions and results on Studies."
+        if maps:
+            self.review["study_layers"] = maps
+            self.host.field.addItems(list(maps))
+            self.host.field.setCurrentText(next(iter(maps)))
+            note = "Member summary in the viewport. Grey members have no value. Select a member to isolate it."
+        self.host.status.setText(note)
+
+    def export(self):
+        if not self.record:
+            return
+        path, _ = Q.QFileDialog.getSaveFileName(self, "Export study evidence", "study.json", "JSON (*.json)")
+        if path:
+            try:
+                with open(path, "x", encoding="utf-8") as stream:
+                    json.dump(self.record, stream, allow_nan=False, indent=2)
+            except OSError as exc:
+                self.host.status.setText(f"Choose a new evidence file / {exc}")

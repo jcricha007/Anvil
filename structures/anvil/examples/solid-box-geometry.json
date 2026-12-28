@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "shape": "box",
+  "length_m": 0.3,
+  "width_m": 0.05,
+  "height_m": 0.05,
+  "mesh_size_m": 0.025
+}

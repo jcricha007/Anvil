@@ -1,0 +1,35 @@
+"""Additional installed studies run in the existing isolated worker."""
+from .fitted_case import digest
+
+
+def run(view, request, progress):
+    from . import fitted_clamp, fitted_routes
+    from . import fitted_envelopes, fitted_modes, fitted_sections
+    from . import fitted_damage, fitted_validation
+    modes = {"failure": fitted_damage.failure, "fatigue": fitted_damage.fatigue,
+             "measurements": fitted_validation.run, "benchmark": fitted_validation.run,
+             "clamp": fitted_clamp.run, "routes": fitted_routes.run,
+             "materials": fitted_sections.run, "campaign": fitted_envelopes.run,
+             "modes": fitted_modes.run,
+             "buckling": lambda v, s, p: fitted_modes.run(v, s, p, buckling=True)}
+    key = request["study"]
+    if key not in modes or not request.get("report") or not request.get("pin"):
+        raise ValueError("Choose a study on a reviewed solution.")
+    data = dict(format="anvil-installed-review-v1", study=key,
+                pin=request["pin"], report=request["report"], inputs=request["inputs"])
+    if key in ("benchmark", "measurements") and bool(data["inputs"]) != (key == "measurements"):
+        raise ValueError("Select the matching validation operation.")
+    data["results"] = modes[key](view, data["inputs"], progress)
+    data["assumptions"] = {
+        "clamp": "Single elastic bond with constant clamp preload, closure and Coulomb slip.",
+        "routes": "Topological loss and bounding box checks. Resolve geometry conflicts in HELIX.",
+        "materials": "C3D4 static substitution. Laminate transverse Poisson coupling is zero.",
+        "campaign": "Linear combinations. Each envelope value retains its own governing case.",
+        "modes": "Restrained, undamped. Installed CG point masses omit rotary inertia.",
+        "buckling": "Proportional solid stress with linear joints. Check mode and mesh sensitivity.",
+        "failure": "In-plane maximum stress by ply. No delamination or stiffness degradation.",
+        "fatigue": "Fully reversed proportional equivalent amplitude. Linear Miner sum over supplied blocks.",
+        "measurements": "Signed displacements in installed axes. Tolerances are supplied by the reviewer.",
+        "benchmark": "Independent 10 mm cube, E = 2 GPa, zero Poisson ratio, 400 N axial traction."
+    }[key]
+    return dict(data=data, sha256=digest(data))

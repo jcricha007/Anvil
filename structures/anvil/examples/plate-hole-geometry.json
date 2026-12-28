@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "name": "Plate Hole Geometry",
+  "shape": "plate_hole",
+  "length_m": 0.5,
+  "height_m": 0.2,
+  "mesh_size_m": 0.015,
+  "hole_radius_m": 0.035,
+  "hole_center_x_m": 0.25,
+  "hole_center_y_m": 0.1,
+  "leg_width_m": 0.08,
+  "fillet_radius_m": 0.02,
+  "setup": {
+    "schema_version": "1.0",
+    "material": {
+      "name": "Isotropic material",
+      "young_modulus_pa": 70000000000.0,
+      "poisson_ratio": 0.33
+    },
+    "thickness_m": 0.005,
+    "supports": [
+      {
+        "name": "left axial support",
+        "region_kind": "edges",
+        "region": "left",
+        "ux": true,
+        "uy": false
+      },
+      {
+        "name": "anchor",
+        "region_kind": "nodes",
+        "region": "anchor",
+        "ux": false,
+        "uy": true
+      }
+    ],
+    "edge_forces": [
+      {
+        "name": "end force",
+        "region": "loaded-end",
+        "total_fx_n": 1000.0,
+        "total_fy_n": 0.0
+      }
+    ],
+    "edge_tractions": [],
+    "point_forces": []
+  }
+}

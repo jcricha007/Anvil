@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0",
+  "name": "Imported tension patch",
+  "mesh": {
+    "schema_version": "1.0",
+    "name": "tension-regions-mm",
+    "units": "SI",
+    "nodes": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.5,
+        0.0
+      ],
+      [
+        0.5,
+        0.025
+      ],
+      [
+        0.5,
+        0.1
+      ],
+      [
+        0.0,
+        0.1
+      ],
+      [
+        0.0,
+        0.025
+      ]
+    ],
+    "triangles": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        2,
+        5
+      ],
+      [
+        5,
+        2,
+        3
+      ],
+      [
+        5,
+        3,
+        4
+      ]
+    ],
+    "node_regions": {
+      "anchor": [
+        0
+      ]
+    },
+    "edge_regions": {
+      "left": [
+        [
+          0,
+          5
+        ],
+        [
+          5,
+          4
+        ]
+      ],
+      "right": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "element_regions": {
+      "domain": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "source": {
+      "file_name": "tension-regions-mm.msh",
+      "sha256": "0cff0e70bbf880a6d5ed2de90b60b0e037c7db36918a1c8d7ff2109da2c48a5a",
+      "format": "gmsh-2.2-ascii",
+      "coordinate_units": "mm",
+      "plane_z_m": 0.0,
+      "reoriented_triangles": 0
+    },
+    "source_node_ids": [
+      10,
+      30,
+      70,
+      90,
+      120,
+      200
+    ],
+    "source_triangle_ids": [
+      20,
+      40,
+      60,
+      80
+    ]
+  },
+  "setup": {
+    "schema_version": "1.0",
+    "material": {
+      "name": "Isotropic material",
+      "young_modulus_pa": 70000000000.0,
+      "poisson_ratio": 0.33
+    },
+    "thickness_m": 0.005,
+    "supports": [
+      {
+        "name": "Left ux",
+        "region_kind": "edges",
+        "region": "left",
+        "ux": true,
+        "uy": false
+      },
+      {
+        "name": "Anchor uy",
+        "region_kind": "nodes",
+        "region": "anchor",
+        "ux": false,
+        "uy": true
+      }
+    ],
+    "edge_forces": [
+      {
+        "name": "Tension",
+        "region": "right",
+        "total_fx_n": 1000.0,
+        "total_fy_n": 0.0
+      }
+    ],
+    "edge_tractions": [],
+    "point_forces": []
+  }
+}

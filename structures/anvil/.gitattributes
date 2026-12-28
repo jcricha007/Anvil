@@ -1,0 +1,20 @@
+# Example source hashes refer to these exact mesh bytes on every platform.
+examples/*.msh text eol=lf
+# Native fixture/deck bindings compare exact bytes on Windows and Unix.
+tests/fixtures/solid_native/native/* text eol=lf
+tests/fixtures/eigen_native/** text eol=lf
+tests/fixtures/nonlinear_native/** text eol=lf
+tests/fixtures/assembly_native/** text eol=lf
+
+# Native thermal VTU is raw Float64; never apply newline conversion.
+tests/fixtures/thermal_solid_native/** text eol=lf
+tests/fixtures/thermal_solid_native/**/*.vtu -text
+
+# Coupled native evidence includes a byte-exact checked thermal archive.
+tests/fixtures/thermoelastic_native/** text eol=lf
+tests/fixtures/thermoelastic_native/**/*.zip -text
+tests/fixtures/transient_thermal_native/*.zip -text -filter -diff -merge
+tests/fixtures/forced_dynamics_native/*.zip -text -filter -diff -merge
+
+# Observed evidence is human-readable JSON; keep repository bytes platform-stable.
+docs/VULCAN_NATIVE_EVIDENCE.json text eol=lf

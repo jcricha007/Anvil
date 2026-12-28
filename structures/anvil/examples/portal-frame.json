@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0",
+  "kind": "frame2d",
+  "units": "SI",
+  "name": "Planar portal frame",
+  "nodes": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.0
+    ],
+    [
+      1.0,
+      1.0
+    ],
+    [
+      1.0,
+      0.0
+    ]
+  ],
+  "members": [
+    {
+      "nodes": [
+        0,
+        1
+      ],
+      "section": {
+        "width_m": 0.02,
+        "height_m": 0.04
+      },
+      "shear_factor": 0.0
+    },
+    {
+      "nodes": [
+        1,
+        2
+      ],
+      "section": {
+        "width_m": 0.02,
+        "height_m": 0.04
+      },
+      "shear_factor": 0.0
+    },
+    {
+      "nodes": [
+        2,
+        3
+      ],
+      "section": {
+        "width_m": 0.02,
+        "height_m": 0.04
+      },
+      "shear_factor": 0.0
+    }
+  ],
+  "triangles": [],
+  "thickness_m": 0.005,
+  "material": {
+    "name": "Isotropic material",
+    "young_modulus_pa": 70000000000.0,
+    "poisson_ratio": 0.33
+  },
+  "supports": [
+    {
+      "node": 0,
+      "dofs": [
+        1,
+        2,
+        6
+      ]
+    },
+    {
+      "node": 3,
+      "dofs": [
+        1,
+        2,
+        6
+      ]
+    }
+  ],
+  "loads": [
+    {
+      "node": 2,
+      "force_n": [
+        100.0,
+        0.0,
+        0.0
+      ],
+      "moment_nm": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "thermal_expansion_per_k": 0.0,
+  "reference_temperature_k": 293.15,
+  "temperatures_k": null
+}

@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+build/
+dist/
+.env
+*.log
+/runs/
+/structures/anvil/docs/evidence/
+/structures/anvil/docs/*_RESULTS.json
+/structures/anvil/docs/*_EVIDENCE.json
+/structures/anvil/docs/STARRED_REPOSITORIES*
+# Local regression archives contain retained solver outputs.
+/structures/anvil/tests/fixtures/

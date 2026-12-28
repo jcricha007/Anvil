@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "kind": "thermal_bar",
+  "segments": [
+    {
+      "name": "left",
+      "length_m": 0.04,
+      "conductivity_w_mk": 20,
+      "heat_source_w_m3": 100000.0
+    },
+    {
+      "name": "right",
+      "length_m": 0.06,
+      "conductivity_w_mk": 20,
+      "heat_source_w_m3": 100000.0
+    }
+  ],
+  "width_m": 0.02,
+  "height_m": 0.02,
+  "mesh_size_m": 0.015,
+  "boundaries": [
+    {
+      "kind": "convection",
+      "region": "xmin",
+      "coefficient_w_m2k": 100,
+      "ambient_temperature_k": 300
+    },
+    {
+      "kind": "convection",
+      "region": "xmax",
+      "coefficient_w_m2k": 100,
+      "ambient_temperature_k": 300
+    }
+  ],
+  "timeout_s": 120.0
+}

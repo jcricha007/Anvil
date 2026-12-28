@@ -1,0 +1,12 @@
+{
+  "kind": "fenics_precice_thermal_reference",
+  "left_length_m": 1.0,
+  "right_length_m": 1.0,
+  "left_conductivity_w_mk": 10.0,
+  "right_conductivity_w_mk": 20.0,
+  "left_temperature_k": 300.0,
+  "right_temperature_k": 400.0,
+  "cells": 8,
+  "windows": 3,
+  "time_window_s": 0.1
+}

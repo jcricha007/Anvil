@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "kind": "beam_cantilever",
+  "name": "Beam cantilever benchmark",
+  "units": "SI",
+  "length_m": 1.0,
+  "elements": 4,
+  "angle_deg": 0.0,
+  "young_modulus_pa": 70000000000.0,
+  "poisson_ratio": 0.33,
+  "section": {
+    "width_m": 0.02,
+    "height_m": 0.04
+  },
+  "shear_factor": 0.0,
+  "axial_force_n": 0.0,
+  "transverse_force_n": -100.0,
+  "end_moment_nm": 0.0
+}

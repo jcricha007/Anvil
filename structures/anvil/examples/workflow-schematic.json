@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0",
+  "name": "Oxcart analysis schematic foundation",
+  "systems": [
+    {
+      "id": "geometry",
+      "application": "future-workbench",
+      "analysis": "geometry",
+      "outputs": {
+        "geometry": "cad_geometry"
+      }
+    },
+    {
+      "id": "structural-mesh",
+      "application": "anvil",
+      "analysis": "meshing",
+      "inputs": {
+        "geometry": "cad_geometry"
+      },
+      "outputs": {
+        "mesh": "volume_mesh"
+      }
+    },
+    {
+      "id": "static",
+      "application": "anvil",
+      "analysis": "linear-static",
+      "inputs": {
+        "mesh": "volume_mesh"
+      },
+      "outputs": {
+        "results": "analysis_result"
+      }
+    },
+    {
+      "id": "flow-mesh",
+      "application": "whisper",
+      "analysis": "meshing",
+      "inputs": {
+        "geometry": "cad_geometry"
+      },
+      "outputs": {
+        "mesh": "volume_mesh"
+      }
+    },
+    {
+      "id": "flow",
+      "application": "whisper",
+      "analysis": "cfd",
+      "inputs": {
+        "mesh": "volume_mesh"
+      },
+      "outputs": {
+        "pressure": "scalar_field",
+        "results": "analysis_result"
+      }
+    },
+    {
+      "id": "dynamics",
+      "application": "future-analysis-app",
+      "analysis": "modal-response",
+      "inputs": {
+        "geometry": "cad_geometry"
+      },
+      "outputs": {
+        "results": "analysis_result"
+      }
+    }
+  ],
+  "links": [
+    {
+      "source": "geometry",
+      "output": "geometry",
+      "target": "structural-mesh",
+      "input": "geometry"
+    },
+    {
+      "source": "geometry",
+      "output": "geometry",
+      "target": "flow-mesh",
+      "input": "geometry"
+    },
+    {
+      "source": "geometry",
+      "output": "geometry",
+      "target": "dynamics",
+      "input": "geometry"
+    },
+    {
+      "source": "structural-mesh",
+      "output": "mesh",
+      "target": "static",
+      "input": "mesh"
+    },
+    {
+      "source": "flow-mesh",
+      "output": "mesh",
+      "target": "flow",
+      "input": "mesh"
+    }
+  ]
+}

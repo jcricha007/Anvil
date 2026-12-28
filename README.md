@@ -1,2 +1,73 @@
-# Anvil
-A FEA tool. 
+# ANVIL
+
+ANVIL is a standalone finite element analysis workbench. Use the 3D desktop to inspect CAD, generate a structural mesh, assign materials and loads, and review results. The classic desktop handles 2D studies. Both desktops and the command line use the same Python package.
+
+## Start on Windows
+
+Use 64-bit CPython 3.12 with Tk. Open PowerShell in the repository root and create an environment for this checkout.
+
+```powershell
+py -3.12 -m venv .venv
+$python = ".\.venv\Scripts\python.exe"
+& $python -m pip install -e ".\structures\anvil[workbench3d]"
+& $python .\run_anvil.py --check
+& $python .\run_anvil.py
+```
+
+The check imports both desktop interfaces, verifies the bundled Vulcan Rev 001 STEP against its preview and solves an 80 mm elastic prism in Python. The expected axial extension is 8 µm. No display, SKYFALL installation or external solver is needed for the check.
+
+The 3D desktop opens on the Vulcan wireframe. Under **Geometry**, inspect the preset or select a different STEP, IGES or BREP file. Under **Mesh**, generate the volume mesh before selecting restraints and loads. For a static solid solve, configure a separate CalculiX 2.23 executable under **Solve**. The preview and mesh alone do not establish structural performance.
+
+## Other entry points
+
+| Command from the repository root | Purpose |
+| --- | --- |
+| `python run_anvil.py --2d` | Open the classic Tk desktop. Install the package's `solidspy` extra for its default 2D solver. |
+| `python run_anvil.py --cli --help` | List analysis, import, export and review commands. |
+| `python run_anvil.py --cli demo tension.json --mode tension` | Write a sample tension case into the current directory. |
+| `python run_anvil.py --version` | Print the application version without starting a desktop. |
+
+Use the virtual environment's Python for these commands. Installing the package also provides `anvil-3d`, `anvil-gui` and `anvil`. See the [application guide](structures/anvil/README.md) for workflow details, [examples](structures/anvil/examples) for input files and [structural verification](structures/anvil/docs/HELIX_NUMERICAL_VERIFICATION.md) for the scope of the numerical checks.
+
+## Optional connections
+
+Independent CAD, meshing and structural workflows run without the suite host. External solvers and companion applications have their own installation requirements.
+
+| Workflow | Additional requirement |
+| --- | --- |
+| Import verified CFD pressure and replay WHISPER runs | Install the matching [WHISPER](https://github.com/jcricha007/Whisper) package and its `software/owned-process` package in the ANVIL environment. Keep the original pressure evidence available. |
+| Import fitted airframe structures | Provide the HELIX structural STEP and matching component kit. See [installed assembly](structures/anvil/docs/HELIX_INSTALLED_ASSEMBLY.md). |
+| Read COREWEAVE studies | Install a compatible `oxcart_coreweave` package. Some joint review actions also require SKYFALL. |
+| Use hosted project saves, shared material cards or reactive updates | These workflows require the SKYFALL host. Standalone files and exports remain available directly. |
+
+For pressure exchange with a sibling WHISPER checkout, install its base package and process manager as shown below. Keep the WHISPER desktop in its own environment because its viewer pins different PyVista and VTK versions.
+
+```powershell
+& $python -m pip install -e ".\structures\anvil[test]" -e ..\Whisper\software\owned-process -e ..\Whisper\aero\whisper
+& $python -m pytest -q .\structures\anvil\tests\test_pressure_exchange.py .\structures\anvil\tests\test_su2_pressure_scaling.py
+```
+
+## Local checks
+
+Run the launcher tests first. The next commands exercise structural benchmarks and real Gmsh volume meshing, including the Vulcan preset. The mesh tests can take several minutes.
+
+```powershell
+$python = ".\.venv\Scripts\python.exe"
+& $python -m pip install -e ".\structures\anvil[test]"
+& $python -m pytest -q
+$tests = ".\structures\anvil\tests"
+& $python -m pytest -q "$tests\test_fitted_verification.py" "$tests\test_fitted_quadratic.py"
+$env:ANVIL_GMSH_TEST = "1"
+& $python -m pytest -q "$tests\test_solids_meshing.py"
+Remove-Item Env:ANVIL_GMSH_TEST
+```
+
+The application test directory also covers cross-application contracts, live solvers, desktop interaction and recorded results. Recorded solver fixtures are excluded from the public checkout. Tests that read them require a local copy of `structures/anvil/tests/fixtures` from the original source revision. The launcher, prism and Gmsh checks above run independently. Skipped native checks do not qualify a solver installation.
+
+## Source
+
+This extraction uses Project OXCART `24c815a61f5376d144384d239f793e48ee4ef5b1`. The [application source](structures/anvil/src) matches Git tree `ee1d0493f80e13cdb60e39e6433a7e84a4cc4f53`, including the packaged CAD, preview, branding and worker modules. The [examples](structures/anvil/examples) match `7534c1e052adb038843e0299919bef252edc99f2`. Later changes in either repository are independent.
+
+The original SKYFALL host, other applications, personal projects, historical validation reports, research inventories and CI workflows remain outside this release. Historical documentation can reference OXCART paths or commits. This repository generalizes workstation paths and resolves the WSL home directory in the two MOOSE launch scripts.
+
+The original proprietary terms apply. See the [license](LICENSE) and [third-party notices](structures/anvil/THIRD_PARTY_NOTICES.md).

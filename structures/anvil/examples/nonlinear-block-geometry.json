@@ -1,0 +1,7 @@
+{
+  "shape": "box",
+  "length_m": 0.06,
+  "width_m": 0.03,
+  "height_m": 0.02,
+  "mesh_size_m": 0.025
+}

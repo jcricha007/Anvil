@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "kind": "modal_study",
+  "geometry": {
+    "schema_version": "1.0",
+    "shape": "box",
+    "length_m": 0.5,
+    "width_m": 0.03,
+    "height_m": 0.02,
+    "radius_m": 0.025,
+    "mesh_size_m": 0.05,
+    "step_units": "mm"
+  },
+  "material": {
+    "name": "Isotropic material",
+    "young_modulus_pa": 70000000000.0,
+    "poisson_ratio": 0.3
+  },
+  "density_kg_m3": 2700.0,
+  "modes": 4,
+  "guard_modes": 2,
+  "mesh_levels": 3,
+  "mesh_ratio": 1.4,
+  "cluster_relative_gap": 0.02,
+  "minimum_correlation": 0.95,
+  "assignment_margin_minimum": 0.05,
+  "frequency_tolerance_relative": 0.02,
+  "mass_fraction_tolerance_absolute": 0.02,
+  "timeout_s": 300.0
+}

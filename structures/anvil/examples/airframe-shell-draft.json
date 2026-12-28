@@ -1,0 +1,26 @@
+{
+  "format": "anvil-airframe-shell-draft",
+  "version": 1,
+  "fields": {
+    "name": "Curved skin with rib and spar",
+    "configuration": "skin_rib_spar",
+    "length": "0.5",
+    "width": "0.2",
+    "radius": "0.5",
+    "depth": "0.05",
+    "skin_thickness": "0.002",
+    "web_thickness": "0.002",
+    "nx": "4",
+    "ny": "4",
+    "nz": "2",
+    "E": "7e10",
+    "nu": "0.3",
+    "web_E": "7e10",
+    "web_nu": "0.3",
+    "pressure": "0",
+    "tip": "0,0,-0.1",
+    "origin": "0,0,0",
+    "axis_x": "1,0,0",
+    "axis_y": "0,1,0"
+  }
+}

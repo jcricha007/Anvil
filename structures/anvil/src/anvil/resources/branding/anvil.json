@@ -1,0 +1,8 @@
+{
+  "identity": "ANVIL FEA mesh anvil, selected option 03",
+  "source": "software/skyfall/docs/brand/anvil.png",
+  "source_commit": "ec51e93d9bb3e4acb6c6e3a3331118e6a2f71328",
+  "sha256": "d81821be927a32675f071bcf562493dad085c379a5d6c1fc19e2d6ad61b651d0",
+  "size": [258, 188],
+  "note": "Exact selected-lockup export from SKYFALL PR486, without options, labels or other artwork. UI palette uses black, orange, red and grey; numerical plot scales unchanged."
+}

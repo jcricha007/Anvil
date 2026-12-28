@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "kind": "composite_laminate_section",
+  "name": "Symmetric balanced section",
+  "units": "SI",
+  "materials": {
+    "carbon_demo": {
+      "name": "Demonstration orthotropic ply",
+      "source": "Illustrative constants; not a qualified material card",
+      "e1_pa": 135000000000.0,
+      "e2_pa": 10000000000.0,
+      "g12_pa": 5000000000.0,
+      "nu12": 0.3,
+      "density_kg_m3": 1600.0
+    }
+  },
+  "plies": [
+    {
+      "material": "carbon_demo",
+      "thickness_m": 0.000125,
+      "angle_deg": 0.0
+    },
+    {
+      "material": "carbon_demo",
+      "thickness_m": 0.000125,
+      "angle_deg": 45.0
+    },
+    {
+      "material": "carbon_demo",
+      "thickness_m": 0.000125,
+      "angle_deg": -45.0
+    },
+    {
+      "material": "carbon_demo",
+      "thickness_m": 0.000125,
+      "angle_deg": 90.0
+    },
+    {
+      "material": "carbon_demo",
+      "thickness_m": 0.000125,
+      "angle_deg": 90.0
+    },
+    {
+      "material": "carbon_demo",
+      "thickness_m": 0.000125,
+      "angle_deg": -45.0
+    },
+    {
+      "material": "carbon_demo",
+      "thickness_m": 0.000125,
+      "angle_deg": 45.0
+    },
+    {
+      "material": "carbon_demo",
+      "thickness_m": 0.000125,
+      "angle_deg": 0.0
+    }
+  ],
+  "membrane_n_per_m": [
+    10000.0,
+    0.0,
+    0.0
+  ],
+  "moment_n": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "origin": null
+}

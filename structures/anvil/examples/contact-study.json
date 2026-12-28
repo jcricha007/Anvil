@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "kind": "contact_sensitivity",
+  "recipe": {
+    "schema_version": "1.0",
+    "kind": "planar_contact",
+    "left_length_m": 0.04,
+    "right_length_m": 0.04,
+    "width_m": 0.02,
+    "height_m": 0.02,
+    "left_mesh_size_m": 0.012,
+    "right_mesh_size_m": 0.009,
+    "interface_size_m": null,
+    "left_young_pa": 70000000000.0,
+    "right_young_pa": 70000000000.0,
+    "poisson_ratio": 0.3,
+    "initial_gap_m": 0.00001,
+    "approach_targets_m": [
+      0.000015,
+      0.0
+    ],
+    "penalty_pa_per_m": 1000000000000000.0,
+    "timeout_s": 300.0
+  },
+  "mesh_factors": [
+    1.2,
+    1.0,
+    0.75
+  ],
+  "penalty_factors": [
+    0.1,
+    1.0,
+    10.0
+  ],
+  "mesh_relative_limit": 0.005,
+  "penalty_relative_limit": 0.005
+}

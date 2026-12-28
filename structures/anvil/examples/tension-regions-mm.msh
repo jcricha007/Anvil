@@ -1,0 +1,31 @@
+$MeshFormat
+2.2 0 8
+$EndMeshFormat
+$PhysicalNames
+4
+0 1 "anchor"
+1 1 "left"
+1 2 "right"
+2 1 "domain"
+$EndPhysicalNames
+$Nodes
+6
+10 0 0 0
+30 500 0 0
+70 500 25 0
+90 500 100 0
+120 0 100 0
+200 0 25 0
+$EndNodes
+$Elements
+9
+1 15 2 1 1 10
+3 1 2 1 1 10 200
+5 1 2 1 1 200 120
+7 1 2 2 2 30 70
+9 1 2 2 2 70 90
+20 2 2 1 1 10 30 70
+40 2 2 1 1 10 70 200
+60 2 2 1 1 200 70 90
+80 2 2 1 1 200 90 120
+$EndElements

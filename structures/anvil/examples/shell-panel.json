@@ -1,0 +1,20 @@
+{
+  "format": "anvil-shell-draft",
+  "version": 1,
+  "fields": {
+    "name": "Isotropic skin panel",
+    "role": "skin",
+    "length": "0.5",
+    "width": "0.1",
+    "thickness": "0.002",
+    "nx": "8",
+    "ny": "2",
+    "E": "7e10",
+    "nu": "0.3",
+    "pressure": "0",
+    "tip": "0,0,-0.1",
+    "origin": "0,0,0",
+    "axis_x": "1,0,0",
+    "axis_y": "0,1,0"
+  }
+}

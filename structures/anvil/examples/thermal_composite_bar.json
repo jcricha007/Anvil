@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "kind": "thermal_bar",
+  "segments": [
+    {
+      "name": "left",
+      "length_m": 0.04,
+      "conductivity_w_mk": 10.0,
+      "heat_source_w_m3": 0.0
+    },
+    {
+      "name": "right",
+      "length_m": 0.06,
+      "conductivity_w_mk": 40.0,
+      "heat_source_w_m3": 0.0
+    }
+  ],
+  "width_m": 0.02,
+  "height_m": 0.02,
+  "mesh_size_m": 0.015,
+  "boundaries": [
+    {
+      "kind": "temperature",
+      "region": "xmin",
+      "temperature_k": 400.0
+    },
+    {
+      "kind": "temperature",
+      "region": "xmax",
+      "temperature_k": 300.0
+    }
+  ],
+  "timeout_s": 120.0
+}

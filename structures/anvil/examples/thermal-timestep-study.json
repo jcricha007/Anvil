@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "kind": "transient_thermal_timestep_study",
+  "recipe": {
+    "schema_version": "1.0",
+    "kind": "transient_thermal_bar",
+    "segments": [
+      {
+        "name": "left",
+        "length_m": 0.02,
+        "conductivity_w_mk": 20.0,
+        "density_kg_m3": 2700.0,
+        "specific_heat_j_kgk": 900.0,
+        "heat_source_w_m3": [
+          200000.0,
+          200000.0,
+          200000.0,
+          200000.0,
+          200000.0,
+          200000.0,
+          200000.0,
+          200000.0,
+          200000.0,
+          200000.0,
+          200000.0
+        ]
+      },
+      {
+        "name": "right",
+        "length_m": 0.02,
+        "conductivity_w_mk": 5.0,
+        "density_kg_m3": 7800.0,
+        "specific_heat_j_kgk": 500.0,
+        "heat_source_w_m3": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "width_m": 0.01,
+    "height_m": 0.01,
+    "mesh_size_m": 0.008,
+    "boundaries": [
+      {
+        "kind": "convection",
+        "region": "xmax",
+        "coefficient_w_m2k": 500.0,
+        "ambient_temperature_k": [
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0,
+          300.0
+        ]
+      }
+    ],
+    "time_points_s": [
+      0.0,
+      20.0,
+      40.0,
+      60.0,
+      80.0,
+      100.0,
+      120.0,
+      140.0,
+      160.0,
+      180.0,
+      200.0
+    ],
+    "initial_temperature_k": 300.0,
+    "integration": "backward_euler",
+    "timeout_s": 120.0
+  },
+  "temperature_limit_k": 0.1,
+  "energy_relative_limit": 0.01
+}

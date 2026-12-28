@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "name": "Default cantilever displacement refinement",
+  "plate": {
+    "length_m": 0.5,
+    "height_m": 0.1,
+    "thickness_m": 0.005,
+    "young_modulus_pa": 70000000000.0,
+    "poisson_ratio": 0.33,
+    "force_n": -100.0,
+    "mode": "cantilever",
+    "nx": 24,
+    "ny": 6
+  },
+  "metric": "tip_displacement_m",
+  "tolerance_relative": 0.01,
+  "max_levels": 4,
+  "support_exclusion_distance_m": 0.01
+}

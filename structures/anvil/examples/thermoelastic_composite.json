@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "kind": "thermoelastic_setup",
+  "units": "SI",
+  "name": "Composite thermal expansion with a fixed left face",
+  "reference_temperature_k": 300,
+  "materials": [
+    {
+      "name": "left",
+      "material": {"name": "Example elastic material A", "young_modulus_pa": 70000000000, "poisson_ratio": 0.3},
+      "expansion_per_k": 0.00001
+    },
+    {
+      "name": "right",
+      "material": {"name": "Example elastic material B", "young_modulus_pa": 210000000000, "poisson_ratio": 0.3},
+      "expansion_per_k": 0.00002
+    }
+  ],
+  "support_regions": [{"region": "xmin", "dofs": [1, 2, 3]}],
+  "surface_loads": []
+}

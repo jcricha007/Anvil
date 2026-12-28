@@ -1,0 +1,108 @@
+{
+  "schema_version": "1.0",
+  "kind": "layered_composite_case",
+  "units": "SI",
+  "name": "Bonded laminate panel",
+  "length_m": 0.2,
+  "width_m": 0.04,
+  "nx": 8,
+  "ny": 2,
+  "origin_m": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "axis_x": [
+    1.0,
+    0.0,
+    0.0
+  ],
+  "axis_y": [
+    0.0,
+    1.0,
+    0.0
+  ],
+  "materials": {
+    "verification": {
+      "name": "Synthetic orthotropic verification material",
+      "source": "Synthetic numerical fixture; no design allowables",
+      "E1": 82000000000.0,
+      "E2": 4000000000.0,
+      "E3": 4000000000.0,
+      "nu12": 0.25,
+      "nu13": 0.25,
+      "nu23": 0.3,
+      "G12": 2800000000.0,
+      "G13": 2800000000.0,
+      "G23": 1500000000.0
+    }
+  },
+  "plies": [
+    {
+      "material_id": "verification",
+      "thickness_m": 0.001,
+      "axis_1": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "axis_2": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "through_elements": 1
+    },
+    {
+      "material_id": "verification",
+      "thickness_m": 0.001,
+      "axis_1": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "axis_2": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "through_elements": 1
+    },
+    {
+      "material_id": "verification",
+      "thickness_m": 0.001,
+      "axis_1": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "axis_2": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "through_elements": 1
+    },
+    {
+      "material_id": "verification",
+      "thickness_m": 0.001,
+      "axis_1": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "axis_2": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "through_elements": 1
+    }
+  ],
+  "tip_force_n": [
+    0.0,
+    0.0,
+    -0.1
+  ],
+  "top_pressure_pa": 0.0
+}

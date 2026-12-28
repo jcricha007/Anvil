@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "kind": "nonlinear_study",
+  "geometry": {
+    "shape": "box",
+    "length_m": 0.06,
+    "width_m": 0.03,
+    "height_m": 0.02,
+    "mesh_size_m": 0.025
+  },
+  "material": {
+    "name": "Plastic verification material, not a design allowable",
+    "young_modulus_pa": 70000000000.0,
+    "poisson_ratio": 0.3
+  },
+  "mode": "tension",
+  "force_n": 50400.0,
+  "plastic_curve": [
+    {"true_yield_stress_pa": 70000000.0, "equivalent_plastic_strain": 0.0},
+    {"true_yield_stress_pa": 210000000.0, "equivalent_plastic_strain": 0.02}
+  ],
+  "mesh_levels": 3,
+  "mesh_ratio": 1.5,
+  "increment_caps": [0.5, 0.25, 0.125],
+  "minimum_increment": 0.000001,
+  "maximum_increments": 200,
+  "timeout_s": 300,
+  "tolerance_relative": 0.001,
+  "tolerance_absolute_m": 0.000000001
+}
