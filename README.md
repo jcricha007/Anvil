@@ -40,6 +40,8 @@ For [VALINOR project exchange](integration/valinor/README.md), open **Exchange â
 
 Use `--valinor preview` with a native model for a headless check without a host installation.
 
+Developers can also [stage and test the native VALINOR workbench](integration/valinor/WORKBENCH.md). This exercises a separate editor process with save acknowledgements and offline recovery. A signed catalog entry and a host route for ANVIL are still required for a launch from VALINOR.
+
 Independent CAD, meshing and structural workflows run without the suite host. External solvers and companion applications have their own installation requirements.
 
 | Workflow | Additional requirement |

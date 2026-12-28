@@ -62,6 +62,10 @@ The [local view](view/index.html) presents the saved input counts, model digest 
 
 The host needs a trusted package entry and a route from the selected ANVIL document to this worker before a user can launch the review from a tile. Local verification exercises the real view and protocol separately from installation.
 
+## Native editor
+
+The [Windows staging guide and live session contract](WORKBENCH.md) cover the optional native editor. A live connection uses the staged `--workbench` process and a dedicated working folder. The independent `--hosted` or `--review` mode only handles framed summaries. Never send a full model to the review channel.
+
 ## Local verification
 
 Install the test dependencies from the [main guide](../../README.md). Build the extra test executable to exercise a real host save with unrelated content spanning multiple chunks, an unknown owner, a future format and an invalid model. Tests use temporary files.

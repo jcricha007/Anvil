@@ -105,7 +105,9 @@ internal static class Program
     {
         try
         {
-            if (args is ["--hosted"])
+            if (args is ["--probe" or "--workbench" or "--standalone"])
+                return Desktop.LaunchAsync(args[0]).GetAwaiter().GetResult();
+            if (args is ["--hosted" or "--review"])
             {
                 Review.RunAsync(Console.OpenStandardInput(), Console.OpenStandardOutput()).GetAwaiter().GetResult();
                 return 0;
