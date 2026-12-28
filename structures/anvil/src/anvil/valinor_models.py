@@ -148,6 +148,9 @@ def describe(raw):
     """A path-free review record. Never include filenames, material names or solver options."""
     kind, model = decode(raw)
     case = getattr(model, "case", model)
+    if kind == "mesh_project_study":
+        case = model.project
+    assignments = case.setup if kind in {"mesh_project", "mesh_project_study"} else case
     mesh = getattr(case, "mesh", case)
     nodes = getattr(mesh, "nodes", getattr(mesh, "points_m", []))
     cells = (getattr(mesh, "tetrahedra", None) or getattr(mesh, "triangles", None)
@@ -158,8 +161,9 @@ def describe(raw):
         "sha256": hashlib.sha256(raw).hexdigest(),
         "nodes": len(nodes), "elements": len(cells),
         "bodies": len(getattr(case, "bodies", [])), "cases": len(scenarios),
-        "supports": sum(len(getattr(case, attr, [])) for attr in ("supports", "constraints"))
+        "supports": sum(len(getattr(assignments, attr, [])) for attr in ("supports", "constraints"))
                     + sum(len(s.boundaries) for s in scenarios),
-        "loads": sum(len(getattr(case, attr, [])) for attr in ("loads", "forces", "surface_loads"))
+        "loads": sum(len(getattr(assignments, attr, [])) for attr in (
+                     "loads", "forces", "surface_loads", "edge_forces", "edge_tractions", "point_forces"))
                  + sum(len(s.loads) for s in scenarios),
     }

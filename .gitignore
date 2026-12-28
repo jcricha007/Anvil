@@ -18,3 +18,5 @@ dist/
 /integration/valinor/**/obj/
 /tests/valinor/**/bin/
 /tests/valinor/**/obj/
+/tests/valinor-view/**/bin/
+/tests/valinor-view/**/obj/

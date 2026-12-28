@@ -54,13 +54,24 @@ $rev = $q.history[-1].id
 - The proposed owner is `anvil.fea`, the format is `anvil-model/1` and the producer is ANVIL `0.40.0`. The [model registry](../../structures/anvil/src/anvil/valinor_models.py) covers saved 2D cases, mesh projects, structural load cases, solids, dynamics, thermal, contact, shells, laminate and other native inputs. Each model must fit within 128 MiB. The whole project can be larger. Leave temporary disk space for the verified project and its chunks.
 - ANVIL preserves other tools' documents and previous revisions as opaque content. Only the selected JSON file is collected. Linked geometry, solver folders, fitted assemblies and external evidence remain separate. Review saved model metadata before sharing a project.
 
+## Hosted model review
+
+The optional `AnvilBridge.exe --hosted` worker uses VALINOR's v1 framed protocol. Pass only the JSON text returned by **review** in a draft. The worker accepts a single document per process. It checks application `anvil.fea`, release `0.40.0`, protocol, request order, document ID and edit sequence. A review stays at sequence zero. Checkpoints can move the selection and scroll position. Undo returns the current state. An invalid request ends the process.
+
+The [local view](view/index.html) presents the saved input counts, model digest and original review text. Counts are explicit records in the model. For example, load cases count entries of a structural project and a mesh recipe can have zero saved elements. No links, CAD files, external programs or analysis results are opened. Bind the selected model digest to the review before display. Full model bytes stay in the project library.
+
+The host needs a trusted package entry and a route from the selected ANVIL document to this worker before a user can launch the review from a tile. Local verification exercises the real view and protocol separately from installation.
+
 ## Local verification
 
 Install the test dependencies from the [main guide](../../README.md). Build the extra test executable to exercise a real host save with unrelated content spanning multiple chunks, an unknown owner, a future format and an invalid model. Tests use temporary files.
 
 ```powershell
 dotnet build tests\valinor\ProjectProbe.csproj -c Release -p:ValinorRoot="$hostRoot"
-& $python -m pytest -c pytest.ini -q -rs tests/test_valinor_projects.py tests/test_valinor_desktop.py
+dotnet build tests\valinor-view\ReviewProbe.csproj -c Release -p:ValinorRoot="$hostRoot"
+& $python -m pytest -c pytest.ini -q -rs tests
 ```
+
+The optional view probe needs an interactive Windows desktop with the WebView2 runtime. It references the host's own local view, opens a review in wide and narrow windows off screen, checks selection, scrolling and recovery, and disposes its temporary browser profile. Unbuilt optional probes are reported as skips. Keep build outputs local.
 
 On VALINOR builds that do not recognize ANVIL, **Files** preserves and exports these documents. This bridge does not register an application or grant installation rights.
