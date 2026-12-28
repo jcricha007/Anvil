@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "kind": "solid_nonlinear_run",
+  "backend": "calculix",
+  "backend_version": "2.23",
+  "application_version": "0.20.0",
+  "request_sha256": "3faf0c590e392350e1b710d7d6b5dc58a957e2112dfcf83bd1cfc2be37351816",
+  "executable_sha256": "31be21fc2f0902bd9a05acc2651dbac6dc2a2573dabbf235e39a38cb6f458862",
+  "tolerance_relative": 0.005,
+  "native_solver_executed": true,
+  "native_solver_completed": true,
+  "passed": true,
+  "status": "equilibrium_checks_passed",
+  "checks": {
+    "force_balance_relative": 1.5826576807644865e-06,
+    "moment_balance_relative": 2.0527948910421524e-09,
+    "fixed_displacement_relative": 0.0,
+    "free_native_force_relative": 2.9761855774011737e-07,
+    "free_internal_residual_relative": 2.9603086924043953e-07,
+    "reaction_from_stress_relative": 9.008969054292744e-09
+  },
+  "convergence_history": [
+    {
+      "step": 1,
+      "increment": 1,
+      "attempt": 1,
+      "iterations": 2,
+      "converged": true,
+      "total_time": 0.5,
+      "load_factor": 0.5,
+      "increment_size": 0.5
+    },
+    {
+      "step": 1,
+      "increment": 2,
+      "attempt": 1,
+      "iterations": 2,
+      "converged": true,
+      "total_time": 1.0,
+      "load_factor": 1.0,
+      "increment_size": 0.5
+    }
+  ],
+  "files": {
+    "native/model.12d": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native/model.cvg": "effb09a30463781949d52af4aff7f754e009f6879c8ce0a6e6a91b4da5b25502",
+    "native/model.dat": "725ce6e20ce39c14a84bfce3392f7210f689775896f47b3014bfcc3ff877a2eb",
+    "native/model.frd": "18ccf9d9fa98f84425d4e8d301106227ff1c0f4a569658859636355072a47da5",
+    "native/model.inp": "82281bd61fdf0a939129460e7d07a036d9234eeedc760333d2212dc0c483b6c2",
+    "native/model.sta": "11aee0a4f399fdb836c9b297b928b64c530f6e5f862a7a1a5aa483971c1dcd33",
+    "native/solve.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native/solve.stdout.log": "7db48ba6d4d7c9a60d5d202e54e787780cf74871aed71943c3a6bb898f38a64b",
+    "native/spooles.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native/version.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native/version.stdout.log": "4d862337fc28a1420dd0acf2c197f33940be0d3b952617d84b066c36a073b2bf",
+    "request.json": "d2b4cb6379a7752efde99a1da3e7b022f96f778c4a07693d4b7f62d79a0c45c4",
+    "result.json": "bba2429995d515ea261f773eeaf89f793bc712c7733401df3efdd86c249d1738"
+  },
+  "oversize_artifacts": []
+}

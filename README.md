@@ -62,11 +62,23 @@ $env:ANVIL_GMSH_TEST = "1"
 Remove-Item Env:ANVIL_GMSH_TEST
 ```
 
-The application test directory also covers cross-application contracts, live solvers, desktop interaction and recorded results. Recorded solver fixtures are excluded from the public checkout. Tests that read them require a local copy of `structures/anvil/tests/fixtures` from the original source revision. The launcher, prism and Gmsh checks above run independently. Skipped native checks do not qualify a solver installation.
+The [regression fixtures](structures/anvil/tests/fixtures) include the original mesh and solver records used for replay checks. For example, these tests verify a refined box and a contact study without launching a fresh external solve.
+
+```powershell
+& $python -m pytest -q "$tests\test_mesh_refinement.py::test_portable_inspection_csv_stale_mesh_and_cli" "$tests\test_contact_studies.py::test_native_study_replay_export_and_poisson_fields"
+```
+
+The wider suite also covers cross-application contracts, live solvers and desktop interaction. Run those modules with their named dependencies and data. Skipped native checks do not qualify a solver installation.
 
 ## Source
 
-This extraction uses Project OXCART `24c815a61f5376d144384d239f793e48ee4ef5b1`. The [application source](structures/anvil/src) matches Git tree `ee1d0493f80e13cdb60e39e6433a7e84a4cc4f53`, including the packaged CAD, preview, branding and worker modules. The [examples](structures/anvil/examples) match `7534c1e052adb038843e0299919bef252edc99f2`. Later changes in either repository are independent.
+This extraction uses Project OXCART `24c815a61f5376d144384d239f793e48ee4ef5b1`. Later changes in either repository are independent.
+
+| Component | Original Git tree |
+| --- | --- |
+| [Application source, workers, branding and CAD](structures/anvil/src) | `ee1d0493f80e13cdb60e39e6433a7e84a4cc4f53` |
+| [Examples](structures/anvil/examples) | `7534c1e052adb038843e0299919bef252edc99f2` |
+| [Application tests and recorded fixtures](structures/anvil/tests) | `93bb25d158db54e50bcaeea46f207b67f7a4e58a` |
 
 The original SKYFALL host, other applications, personal projects, historical validation reports, research inventories and CI workflows remain outside this release. Historical documentation can reference OXCART paths or commits. This repository generalizes workstation paths and resolves the WSL home directory in the two MOOSE launch scripts.
 

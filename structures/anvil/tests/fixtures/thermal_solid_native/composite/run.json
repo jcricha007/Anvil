@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "kind": "steady_thermal_solid_run",
+  "backend": "elmer",
+  "backend_version": "26.2",
+  "source_commit": "ab1ecf1b846f5f4e577434e6195153e3581304ed",
+  "application_version": "0.26.0",
+  "request_sha256": "bb150d71060bbf6187e89aa5a4e9db664b281762a5eee49bc65404ca8ca5a157",
+  "executable_sha256": "9f6627fd89bc66d2b6e1008ba4adbe8c09597d2e7b82139ecb498e74ae65ee13",
+  "timeout_s": 120.0,
+  "native_solver_executed": true,
+  "native_solver_completed": true,
+  "passed": true,
+  "status": "heat_checks_passed",
+  "checks": {
+    "temperature_bc_error_k": 1.1368683772161603e-13,
+    "free_heat_residual_w": 1.4948475675639682e-10,
+    "heat_balance_error_w": 4.59865745483512e-09,
+    "interface_interface_1_heat_balance_error_w": 6.310307831824957e-11,
+    "body_left_heat_balance_error_w": 1.5299121969292173e-09,
+    "body_right_heat_balance_error_w": 2.3898163448166088e-09
+  },
+  "check_limits": {
+    "temperature_bc_error_k": 1e-07,
+    "free_heat_residual_w": 2.9100909093714552e-05,
+    "heat_balance_error_w": 2.9100909093714552e-05,
+    "interface_interface_1_heat_balance_error_w": 2.9100909093714552e-05,
+    "body_left_heat_balance_error_w": 2.9100909093714552e-05,
+    "body_right_heat_balance_error_w": 2.9100909093714552e-05
+  },
+  "temperature_file": "native/mesh/solution_t0001.vtu",
+  "files": {
+    "native/case.sif": "acc6c94069c5c4d02dd766f30de70dd8f964d6af2eced258156de9a6df00128e",
+    "native/mesh/mesh.boundary": "546a22d20748a20dd4a67c7b383e57f243a4616d00df4282aa24c267df89140c",
+    "native/mesh/mesh.elements": "b7669426f67d250cd75ab796490922a74a223e9a01e3322f8447f5e3861282f6",
+    "native/mesh/mesh.header": "b5cdc03325379153211f55df772b1362417527df6f75ebd4b540e2f1a3009326",
+    "native/mesh/mesh.nodes": "99e7c80d3c209f86df47ee77fe2565231a6bcf67c745870bed6a75303573d716",
+    "native/mesh/solution_t0001.vtu": "3fcd466f11c67f0c19f13fb561814edb8b079965bba78aa31c0e3811669e6ae0",
+    "native/solve.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native/solve.stdout.log": "b93dcc51fa249b0f7ce4955482e26b7436f22bfb55f11a6ab51458ab5f7b4f02",
+    "native/version.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native/version.stdout.log": "c6a1ef275655ae6cca9104fe1ef582f8be0de91f08d3c4a45463275a6136171d",
+    "request.json": "edf5ce665f2aa924971ea4985733ee75f8247b950bdf1ef66dee3af24bee18de",
+    "result.json": "45c9bedee755774b7dcd6a37036dff8cf022f7a9401299d2cf72c365715a9120"
+  },
+  "oversize_artifacts": []
+}

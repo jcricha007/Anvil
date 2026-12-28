@@ -13,5 +13,3 @@ dist/
 /structures/anvil/docs/*_RESULTS.json
 /structures/anvil/docs/*_EVIDENCE.json
 /structures/anvil/docs/STARRED_REPOSITORIES*
-# Local regression archives contain retained solver outputs.
-/structures/anvil/tests/fixtures/
