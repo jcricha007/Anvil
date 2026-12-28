@@ -40,7 +40,12 @@ def controls(output):
     editor.validate_ui()
     assert "Valid project:" not in editor.message.text()
     assert editor.grab().save(str(output / "structural-editor.png"))
-    editor.reject()
+    buttons = Q.QMessageBox.StandardButton
+    with patch.object(Q.QMessageBox, "question", side_effect=[buttons.Cancel, buttons.Discard]) as ask:
+        editor.reject()
+        assert editor.isVisible()
+        editor.reject()
+        assert not editor.isVisible() and ask.call_count == 2
     dialog = StructuralProjectReview(loaded)
     dialog.show()
     Q.QApplication.processEvents()

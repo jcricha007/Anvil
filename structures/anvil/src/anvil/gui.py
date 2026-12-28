@@ -78,6 +78,16 @@ class AnvilWorkbench(ttk.Frame):
         try:launch_workbench()
         except Exception as exc:messagebox.showerror("3D workbench", str(exc), parent=self)
 
+    def open_valinor(self):
+        if self.busy:
+            return
+        try:
+            from .valinor_launch import launch_browser
+
+            launch_browser()
+        except (ImportError, OSError, ValueError) as exc:
+            messagebox.showerror("VALINOR", str(exc), parent=self)
+
     def open_classic_solids(self):
         from .solid_ui import SolidDialog
         SolidDialog(self)
@@ -97,7 +107,9 @@ class AnvilWorkbench(ttk.Frame):
         ttk.Label(header, text="ANVIL", image=self.brand_image or "",
                   compound="none" if self.brand_image is not None else "left",
                   font=(self.ui_font_family, 24, "bold")).pack(side="left")
-        ttk.Label(header, text="Structural analysis workbench  /  0.19", padding=(16, 0)).pack(side="left")
+        from . import __version__
+        ttk.Label(header, text=f"Structures  /  {__version__}", padding=(12, 0)).pack(side="left")
+        ttk.Button(header, text="VALINOR", command=self.open_valinor).pack(side="right", padx=4)
         for text, command in (("3D solids", self.open_solids), ("Engineering", self.open_engineering), ("Beam benchmark", self.open_beam), ("Open run", self.open_run), ("Open case", self.open_case), ("Save case", self.save_case)):
             ttk.Button(header, text=text, command=command).pack(side="right", padx=4)
         split = ttk.Panedwindow(self, orient="horizontal")
@@ -686,12 +698,23 @@ class AnvilWorkbench(ttk.Frame):
                 messagebox.showerror("Unable to export study", str(exc), parent=self)
 
 
-def main():
+def main(*, initial=None):
     root = tk.Tk()
     root.title("ANVIL — Structural Analysis")
     root.geometry("1320x850")
     root.minsize(1050, 720)
     app = AnvilWorkbench(root)
+    if initial is not None:
+        kind, model = initial
+        if kind == "plane_stress":
+            app.set_case(model)
+        else:
+            if kind == "planar_mesh":
+                from .regions import MeshProject
+
+                model = MeshProject(name=model.name, mesh=model)
+            app.mesh_panel.load_project(model)
+            app.input_tabs.select(app.mesh_panel)
     if app.brand_image is not None:
         root.iconphoto(True, app.brand_image)
     root.mainloop()
