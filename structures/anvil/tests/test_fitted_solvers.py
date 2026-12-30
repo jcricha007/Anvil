@@ -142,3 +142,6 @@ def test_free_combination_on_surface_load(tmp_path, monkeypatch, order):
     a, b = result["cases"]
     assert b["members"]["A"]["motion_mm"] == pytest.approx(2*a["members"]["A"]["motion_mm"])
     assert b["reaction"]["force_n"] == [0., 0., 0.]
+    for row in (a, b):
+        for field in ("force_n", "moment_nm"):
+            assert np.add(row["external"][field], row["balancing"][field]) == pytest.approx([0.]*3, abs=1.e-9)

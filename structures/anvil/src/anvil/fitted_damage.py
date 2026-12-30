@@ -94,6 +94,7 @@ class Block(Record):
 class Fatigue(Record):
     member: str = Field(min_length=1)
     material: str = Field(min_length=1)
+    material_revision: str = Field(default="", max_length=128)
     source: str = Field(min_length=1, max_length=256)
     condition: str = Field(min_length=1, max_length=256)
     curve: list[tuple[FiniteFloat, FiniteFloat]] = Field(min_length=2, max_length=128)
@@ -127,6 +128,10 @@ def fatigue(view, settings, progress):
     bodies = {b["name"]: b for b in view["preview"]["data"]["bodies"]}
     if p.member not in bodies or view["operators"][0][p.member].name != p.material:
         raise ValueError("Select the installed member and its exact isotropic material name.")
+    from .fitted_identity import identities
+    evidence = identities(view)["members"][p.member]
+    if (p.material_revision or evidence["evidence"]) and p.material_revision != str(evidence["revision"]):
+        raise ValueError("Supply the exact installed material revision for the fatigue curve.")
     b = bodies[p.member]
     stress = view["stress"][b["first"]:b["stop"]]
     cell = b["first"]+int(stress.argmax())

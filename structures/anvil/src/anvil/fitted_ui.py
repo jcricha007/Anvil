@@ -425,6 +425,7 @@ class InstalledDialog(Q.QDialog):
         self.review_equipment.setVisible(bool(count or cuts))
         self.review_equipment.setText(f"Review equipment ({count}) and omitted skin edits ({cuts})")
         self.original = source_cards(kit)
+        self.card_evidence = captured.card_evidence if captured else {}
         pending = 0
         for p in kit["parts"]:
             n = p["name"]
@@ -566,7 +567,7 @@ class InstalledDialog(Q.QDialog):
             if not all([label_text, E, nu, rho]):
                 raise ValueError(f"Complete the material for {n} under Members.")
             item = dict(name=label_text, E_GPa=float(E), nu=float(nu), density_kg_m3=float(rho))
-            if any(self.original.get(n, {}).get(k) != v for k, v in item.items()):
+            if n in self.card_evidence or any(self.original.get(n, {}).get(k) != v for k, v in item.items()):
                 overrides[n] = item
             if force:
                 components = _vector(force)
@@ -600,6 +601,7 @@ class InstalledDialog(Q.QDialog):
             interfaces = {key: control.text().strip() or None for key, control in self.joint_inputs.items()}
             interfaces["flexible_mounts"] = self.moving.isChecked()
         return Setup(focus=self.focus_case if self.keep_focus.isChecked() else None,
+                     card_evidence=self.card_evidence,
                      interfaces=interfaces, case_name=values["case_name"], size_mm=values["size"], element_type=self.order.currentData(), refinement=local,
                      distributed_bearing=self.bearing.isChecked(), distributed_bond=self.bond.isChecked(), skin_probe=probe,
                      flight=flight, **conditions, gravity=_vector(values["gravity"]),
@@ -792,6 +794,7 @@ class InstalledDialog(Q.QDialog):
         self.busy(True)
         self.status.setText(dict(preview="Meshing and checking installed loads", solve="Solving all fitted members",
                             save_study="Saving a verified VALINOR project copy",
+                            rebuild="Rebuilding mass, stiffness and loading from FOUNDRY cards",
                             open_study="Checking installed attachments and solution",
                             review="Verifying the retained study", compare="Replaying both meshes",
                             member_trends="Replaying three meshes and checking member stress and movement",
@@ -876,7 +879,7 @@ class InstalledDialog(Q.QDialog):
                                                     f'{item["peak_von_mises_pa"]*1.e-6:.5g}   {item["peak_part"]}')
                 self.status.setText("Verification appended to report. Review mesh sensitivity and support assumptions.")
             else:
-                self.present(receipt, reopen=action == "review")
+                self.present(receipt, reopen=action in ("review", "rebuild"))
         except Exception as exc:
             self.status.setText(str(exc)[:600])
         finally:

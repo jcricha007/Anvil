@@ -13,7 +13,7 @@ def definitions(review):
     adhesive = [g["label"] for g in review["connector_settings"] if g["kind"] == "adhesive" and g["count"] <= 64]
     return {
         "materials": ("FOUNDRY and COREWEAVE substitutions",
-            "Apply complete FOUNDRY documents or a retained COREWEAVE zone to named C3D4 members. "
+            "Apply complete FOUNDRY documents or a retained COREWEAVE zone to C3D4 or straight C3D10 members. "
             "Use one flat member per zone. Confirm installed axes, thickness and area. "
             "Specify transverse properties separately. Original inputs stay intact.",
             [("foundry", "FOUNDRY cards", {}), ("sections", "COREWEAVE zones", {})]),
@@ -41,6 +41,7 @@ def definitions(review):
             "Supply increasing stress amplitudes [MPa] paired with decreasing life [cycles]. "
             "Factors multiply the selected member’s peak von Mises stress. Resolve local peaks first.",
             [("member", "Member", tuple(sorted(review["cards"]))), ("material", "Material", str),
+             ("material_revision", "Material revision (required for FOUNDRY)", str),
              ("source", "Curve source and revision", str), ("condition", "Condition", str),
              ("curve", "S-N points", [[None, None], [None, None]]),
              ("blocks", "Duty blocks", [dict(amplitude_factor=None, cycles=None)])]),
@@ -217,6 +218,10 @@ class Studies(Q.QWidget):
                     button = Q.QPushButton("Assign to member…")
                     button.clicked.connect(lambda _, k=name, w=widget: self.assign(k, w))
                     self.form.addRow(button)
+                    if name == "foundry":
+                        rebuild = Q.QPushButton("Rebuild baseline with these cards…")
+                        rebuild.clicked.connect(self.rebuild)
+                        self.form.addRow(rebuild)
             else:
                 widget = Q.QLineEdit()
                 widget.textChanged.connect(self.clear)
@@ -317,6 +322,19 @@ class Studies(Q.QWidget):
             editor.setPlainText(json.dumps(values, indent=2, allow_nan=False))
         except (ValueError, TypeError, ImportError, OSError, KeyError) as exc:
             self.host.status.setText(str(exc)[:400])
+
+    def rebuild(self):
+        try:
+            if self.fields["sections"]():
+                raise ValueError("COREWEAVE sections are static trials. Clear them to rebuild with isotropic cards.")
+            cards = self.fields["foundry"]()
+            if not isinstance(cards, dict) or not cards:
+                raise ValueError("Assign a FOUNDRY card first.")
+            output = Q.QFileDialog.getExistingDirectory(self, "Create a new solved baseline under")
+            if output:
+                self.host.verify("rebuild", documents=cards, output=output)
+        except ValueError as exc:
+            self.host.status.setText(str(exc))
 
     def submit(self):
         try:
