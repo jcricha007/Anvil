@@ -118,6 +118,12 @@ def definitions(review):
              ("increments", "Load increments", 12)]),
     }
     if review.get("uses_pressure") and not review.get("free_flight"):
+        choices["feedback"] = ("Wall feedback sensitivity",
+            "Use one retained marker. Enter an assumed gauge pressure change per metre of outward "
+            "displacement and a reference length. This is a sensitivity study without live CFD. "
+            "A positive slope resists outward movement. The displacement limit is 0.1% of length.",
+            [("length_mm", "Reference length [mm]", float), ("slope_pa_m", "Pressure slope [Pa/m]", float),
+             ("relaxation", "Relaxation (0, 1]", float), ("max_iterations", "Iteration limit", 30)])
         choices["pressure_balance"] = ("WHISPER load audit",
             "Replay the retained wall evidence and isolate mechanical and pressure loads. "
             "Check the marker transfers, signed reactions and nodal displacement sum on this restrained assembly.", [])

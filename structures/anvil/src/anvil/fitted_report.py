@@ -6,6 +6,8 @@ import math
 def layers(data):
     result = data["results"]
     kind = data["study"]
+    if kind == "feedback":
+        return {"Assumed feedback / peak motion [mm]": result["motion_mm"]}
     if kind in ("loaded_sweep", "pulse"):
         peak = result["largest_sample"]
         label = f'{peak["hz"]:.6g} Hz' if kind == "loaded_sweep" else f'{peak["time_s"]:.6g} s'

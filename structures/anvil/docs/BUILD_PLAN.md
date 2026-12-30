@@ -2,20 +2,20 @@
 
 Updated 30 December 2026 · ANVIL 0.40.0 · [Capability audit and dependency map](CAPABILITY_AUDIT_2026-12-30.md)
 
-**Next decision.** Can the joint model support a local strength calculation? The synthetic wing closes force and moment balance and reproduces the reference displacements. Its spar-seat peak still changed by 22.98% on C3D4 and 29.18% on C3D10 in the last refinement. Keep both sites under review. Start with measured seat geometry and the bond footprint, then repeat the paired comparisons before using local stresses for sizing.
+**Local strength stays open.** With [finite transfer faces](FACE_TRANSFER.md), the last C3D10 shear refinement changed the adhesive peak by 2.90% and the spar-seat peak by 23.73%. The previous seat result changed by 29.18%. Doubling seat integration changed the new peak by only 0.034%. Obtain measured seat and bore geometry, washer clearance, joint stiffness and the bond footprint. Repeat both loads and compare measured strains before sizing from either site.
 
 ## Delivery and open evidence
 
 | Phase | Delivered | WHISPER dependency | Next evidence |
 | --- | --- | --- | --- |
 | Z | [Mechanical reference](WING_REFERENCE.md), replay and paired probes | None | Preserve as the control alongside every pressure case |
-| AA | Resolution and joint trials, independent coarse CalculiX comparison | None | Resolve adhesive sampling, bore contact and fixture effects at both sites |
+| AA | Finite adhesive and annular transfer, section resultants and original coarse CalculiX comparison | None | Check bore contact, joint and fixture response on the measured specimen |
 | AB | [Signed joint fits and holdout checks](FIXTURE_CORRELATION.md) | None | Acquire independent bond, fastener and instrumented root data |
 | AC | [Portable installed study and selected review](PORTABLE_STUDY.md) | Only for pressure replay | Verify distribution of the matching bridge in the host release |
-| AD | [Common study inputs](SHARED_STUDIES.md), [vibration](INSTALLED_VIBRATION.md) and [heat transfer](INSTALLED_HEAT.md) | None for mechanical and thermal baselines | Measure modes and damping, verify thermal fields and establish sourced joint conductance |
-| AE | [Pressure isolation and linked evidence checks](INSTALLED_PRESSURE.md) on manufactured walls | Reader and retained evidence | Recheck on a reviewed aircraft with an accepted pressure field |
-| AF | Flight envelope pending | Accepted CFD per condition | Establish convergence at one condition before expanding the envelope |
-| AG | Two-way coupling decision pending | Live WHISPER and paired solvers | Quantify sensitivity to deformation first |
+| AD | [Common study inputs](SHARED_STUDIES.md), [loaded vibration and pulses](INSTALLED_VIBRATION.md) and [surface heat transfer](INSTALLED_HEAT.md) | None for mechanical and thermal baselines | Measure modes and damping, run the Elmer comparison and source joint conductance |
+| AE | [History checks and load separation](INSTALLED_PRESSURE.md) for manufactured OpenFOAM and SU2 walls | Reader and retained evidence | Validate the two solver routes independently on a reviewed aircraft |
+| AF | [Isolated mesh and condition comparisons](FLIGHT_COMPARISON.md) | Retained packets per condition | Establish convergence and domain independence before accepting an envelope |
+| AG | [Wall displacement return and slope sensitivity](FLIGHT_COMPARISON.md#screen-deformation-feedback) | Retained wall for sensitivity, live participant for CFD | Repeat the paired-solver benchmark and quantify the effect on the design |
 
 The [installed studies](INSTALLED_ENGINEERING.md) share a reviewed baseline. A captured CFD job can be offline after capture. A pressure-loaded baseline still needs the matching reader for any study that replays it. Keep a separate purely mechanical case.
 
@@ -30,7 +30,7 @@ python structures/anvil/scripts/Test-InstalledStudies.py --valinor --whisper --f
 
 Repeat after any change to the solver, study inputs, pressure reader or project packaging. Run the [standalone and host checks](../../../README.md#local-checks) separately. The engineering test package runs locally. Distribution to an installed host and physical correlation are separate checks.
 
-### Local verification on 30 December 2026
+### Original Z–AD verification at 4e7d11a
 
 | Targeted checks | Passed | Skipped |
 | --- | ---: | --- |
@@ -93,9 +93,9 @@ The versioned manifest references individual attachments. Tests move the origina
 
 **Shared inputs available.** [Study identities, quadratic substitutions and load accounts](SHARED_STUDIES.md) bind comparisons to the solved mesh. Physical modal and specimen comparisons remain open.
 
-**Vibration.** [Installed sweeps and fixed-probe tracking](INSTALLED_VIBRATION.md) include a six-mesh comparison. Repeat on an instrumented specimen.
+**Vibration.** [Installed sweeps and fixed-probe tracking](INSTALLED_VIBRATION.md) include a six-mesh comparison. The loaded modal basis now accepts frequency-dependent amplitude and phase, plus piecewise-linear time histories. The synthetic pulse peaked at 0.0057663 mm at 146 microseconds on both sampling grids. Repeat with measured input spectra, damping and an instrumented specimen.
 
-**Thermal.** [Steady and transient conduction with incremental expansion](INSTALLED_HEAT.md) includes contact heat flow, energy closure and a time-step study. Refine spatially and cross-check against an independent thermal field.
+**Thermal.** [Steady and transient conduction with incremental expansion](INSTALLED_HEAT.md) includes contact heat flow, convection, radiation and temperature tables for conductivity, heat capacity and expansion. Both tetrahedral orders and an independent CalculiX 2.23 run reproduced the analytic 310 K and 320 K face temperatures. Repeat in Elmer 26.2, check mesh sensitivity and compare measured transient temperatures.
 
 1. Start with restrained gravity, applied forces, equipment loads, acceleration and mount events. Add a separate free-flight inertia-relief check. Balance all six components and preserve the applied and balancing loads separately.
 2. Bind the material ID, revision, density, elastic constants, units, axes and applicable evidence to each member. Rebuild the baseline when material or mass changes. Extend installed substitutions beyond C3D4 only after comparing the isotropic limit and a known laminate coupon.
@@ -118,7 +118,7 @@ The versioned manifest references individual attachments. Tests move the origina
 
 ### AF · Accept a flight envelope
 
-Bind each result to the matching HELIX exterior, flow condition, axes, reference pressure and structural configuration. Begin with one reviewed condition. Vary the structural mesh at fixed flow, then vary the CFD mesh and domain at fixed structure. Investigate lateral force sign, symmetry, wall force and moment closure and sensitivity of both root sites. Apply absolute checks near zero. Document the pressure-only contribution separately from other aerodynamic loads.
+Use [retained comparisons](FLIGHT_COMPARISON.md) to separate flight conditions from mesh changes. Bind each result to the matching HELIX exterior, flow condition, axes, reference pressure and structural configuration. Begin with one reviewed condition. Vary the structural mesh at fixed flow, then vary the CFD mesh and domain at fixed structure. Investigate lateral force sign, symmetry, wall force and moment closure and sensitivity of both root sites. Apply absolute checks near zero. Document the pressure-only contribution separately from other aerodynamic loads.
 
 Expand the campaign only after the reference condition passes the agreed checks. Preserve the governing case per quantity and location. Require separate verified evidence for each solver route. A new run is needed only when suitable retained results are unavailable or the design or condition changes.
 

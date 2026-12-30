@@ -22,6 +22,8 @@ Inspect marker areas, source and mapped wrenches, coverage, gap, normal alignmen
 
 ## Reproduce the bridge checks
 
+After reviewing a single case, use [flight comparisons and wall feedback](FLIGHT_COMPARISON.md) to isolate structural refinement, fluid wall refinement and declared operating conditions. The wall sensitivity study accepts one marker and an assumed pressure slope. It keeps the original one-way result intact.
+
 Use the workbench environment with the matching WHISPER and owned-process packages on the Python path. Tests on Windows used the [WHISPER reader at ff64ca4](https://github.com/jcricha007/Whisper/tree/ff64ca4570e04ac484a247f49237d4ccd5eeb6d8). Run from the repository root with the VALINOR bridge built for the project tests.
 
 ~~~powershell
