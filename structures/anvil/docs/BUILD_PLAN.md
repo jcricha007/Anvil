@@ -35,6 +35,8 @@ Z through AD can proceed while CFD validation continues. AE has two parts. Testi
 
 ### Z2 · Measure both sites
 
+**Implemented.** The [fixed-site study](WING_REFERENCE.md#z2-and-aa--paired-sites-and-connection-trials) keeps both sites under review on the synthetic case.
+
 - On the same inputs, pin separate regions at the adhesive edge and spar seat. Record the member, physical coordinates, local frame, through-wall path and a fixed displacement probe. Track each region even if the global maximum moves.
 - Run at least three local resolutions for C3D4 and straight-sided C3D10. Hold the load and physical footprint fixed. Record actual cells through thickness, mesh quality, displacement, sampled volume, RMS, volume-weighted P95, peak magnitude and peak coordinates. Compare the two successive changes independently.
 - Reuse [local diagnostics](../src/anvil/fitted_adaptive.py). For this numerical benchmark, start with a proposed 5% change limit on each measured quantity across both steps. Flag a peak shift above one previous local median edge, fewer than 20 cells, poor quality or lack of increasing resolution. Use absolute tolerances for near-zero responses, chosen before running.
@@ -42,6 +44,8 @@ Z through AD can proceed while CFD validation continues. AE has two parts. Testi
 **Pass when** the report classifies both sites and explains every warning. An unresolved or singular peak stays under review even if the displacement converges. A test that deliberately moves the peak must fail the stability check. The 5% target is a proposed software study criterion. Physical tolerances require independent justification.
 
 ### AA · Separate discretization from connection assumptions
+
+**Controlled comparisons implemented.** [Initial results](WING_REFERENCE.md#first-synthetic-shear-series) identify sensitivity to bond sampling and seat placement. Hold sizing open pending physical geometry and correlation.
 
 - Vary bond sampling on a fixed mesh at fixed total stiffness. Then vary measured footprint, seat placement, through-wall resolution and support compliance one at a time. Identify which change moves the peak or changes the governing member.
 - Compare force splits across the skin, spar and fasteners and deformation at the fixed sites. Cross-check a small, physically restrained case in [CalculiX](../src/anvil/fitted_crosscheck.py) where the connection formulation is supported. Record unsupported floating-pin or moving-mount comparisons explicitly.

@@ -48,8 +48,9 @@ def receipt(view):
                 members=report["parts"], connections=report["connections"])
 
 
-def solve(kit, output, settings):
-    path, pin = _prepare_case(kit, settings, output, None, print, fixture.mesh)
+def solve(kit, output, settings, *, wall_level=None):
+    from functools import partial
+    path, pin = _prepare_case(kit, settings, output, None, print, partial(fixture.mesh, wall_level=wall_level))
     view = study(path, solve_pin=pin, include_operators=True)
     record = receipt(view)
     (path/"reference.json").write_text(json.dumps(record, indent=2, allow_nan=False), encoding="utf8")
