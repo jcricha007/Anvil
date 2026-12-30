@@ -66,7 +66,7 @@ def main(name):
     from .fsi_native import deform_surface,serial_process
     from .cfd_transfer import build_operator,pressure_forces
     from .solids import SolidCase,SolidForce
-    from whisper.pressure_exchange import inspect_pressure,pressure_from_run
+    from .whisper_guard import inspect_pressure,pressure_from_run
     from whisper.models import ConvergenceCriteria,RunManifest
     from whisper.preparation import ExternalFlowRecipe,prepare_3d
     from whisper.adapters.su2 import execute_su2

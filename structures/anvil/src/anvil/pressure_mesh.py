@@ -141,7 +141,7 @@ def generate_worker(folder):
 
 def mesh_pressure_boundary(source, output, request=None, *, marker='aircraft', reference_pressure_pa=101325.,
                            allow_initially_converged=False, timeout_s=600, cancel_event=None):
-    from whisper.pressure_exchange import export_pressure, inspect_pressure
+    from .whisper_guard import export_pressure, inspect_pressure
     from whisper.models import ConvergenceCriteria
     from whisper.captured_project_setup import _read
     request = PressureMeshRequest.model_validate(request or {})
@@ -193,7 +193,7 @@ def mesh_pressure_boundary(source, output, request=None, *, marker='aircraft', r
 
 
 def read_pressure_mesh(directory, *, checkpoint=lambda: None):
-    from whisper.pressure_exchange import inspect_pressure
+    from .whisper_guard import inspect_pressure
     from whisper.captured_project_setup import _read, _no_link_path
     root = Path(directory); _no_link_path(root); checkpoint()
     state = json.loads(_read(root/'pressure-mesh.json', 128*1024))

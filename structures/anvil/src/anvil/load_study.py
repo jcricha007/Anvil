@@ -80,7 +80,7 @@ def source_summary(directory):
     """Inspect the original retained case. Never infer altitude from pressure."""
     from whisper.captured_project_setup import _read, _no_link_path
     from whisper.models import RunManifest, ConvergenceCriteria
-    from whisper.pressure_exchange import inspect_pressure
+    from .whisper_guard import inspect_pressure
     from whisper.su2_results import assess_su2_run
     from whisper.capsule_pressure import source_context
 

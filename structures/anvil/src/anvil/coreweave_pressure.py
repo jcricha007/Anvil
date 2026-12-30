@@ -11,7 +11,7 @@ from .coreweave_review import digest
 
 def capture(folder):
     """Derive the packet from retained CFD evidence before accepting a source."""
-    from whisper.pressure_exchange import inspect_pressure
+    from .whisper_guard import inspect_pressure
     return inspect_pressure(Path(folder))
 
 

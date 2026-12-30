@@ -8,6 +8,12 @@
 
 The linked path checks the same mesh instance, units, clean geometry, STEP and companion fingerprints, selected run metadata and evidence receipt on reuse. Regenerating the mesh or changing the source requires another selection. The receipt check supplements the [reader and capture workflow](../src/anvil/fitted_flight.py). Preview copies and validates the solver evidence. The solver replays that captured bundle. Moving the original job offline after capture is supported for retained studies. Opening a captured solution still needs its matching WHISPER reader.
 
+## Sealed OpenFOAM histories
+
+ANVIL now checks the [sealed histories](../src/anvil/whisper_guard.py) at capture and replay across structural pressure workflows. The WHISPER release checks still apply. A Slipstream source needs a single identified coefficient history and a single force history. Every stored row must match the declared columns and contain finite values. Times must increase strictly within each history. The last force, coefficient and sampled wall times must match. An incomplete live write, concatenated restart or ambiguous segment stops the transfer. Keep original evidence unchanged and produce a clean completed run for comparison.
+
+The manufactured closed-wall check uses the WHISPER Slipstream reader and a linear pressure gradient over a 10 mm right tetrahedron. The SU2 checks use the owned-run reader and a nonmatching wing cap. Each exercises both element orders. The fixtures establish the SI sign, moment, reaction, capture and replay contracts. They cannot establish aerodynamic accuracy or replace independent solver verification.
+
 ## Audit a solved assembly
 
 Use **Studies → WHISPER load audit** for a restrained, linear solution containing pressure. The [audit](../src/anvil/fitted_pressure_review.py) rechecks each pressure packet, integrates the mechanical loads separately and solves each contribution using the same stiffness and supports. It compares the summed nodal loads, nodal displacement vectors and six reaction components with the original solution. Zero mechanical contribution is permitted. Free-flight cases retain their separate inertia-relief workflow.

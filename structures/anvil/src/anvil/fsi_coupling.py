@@ -82,7 +82,7 @@ def _json(path):
 
 
 def prepare_fsi(bundle,case,recipe,settings,output,*,su2_cfd,su2_def,calculix):
-    from whisper.pressure_exchange import inspect_pressure,export_pressure,read_surface
+    from .whisper_guard import inspect_pressure,export_pressure,read_surface
     from whisper.models import ConvergenceCriteria,RunManifest
     from whisper.preparation import ExternalFlowRecipe,configuration as flow_configuration
     from .fsi_native import tetra_mesh
@@ -136,7 +136,7 @@ def prepare_fsi(bundle,case,recipe,settings,output,*,su2_cfd,su2_def,calculix):
 
 
 def verify_preparation(root):
-    from whisper.pressure_exchange import inspect_pressure
+    from .whisper_guard import inspect_pressure
     from whisper.pressure_exchange import _read
     root=Path(root)
     if root.is_symlink():raise ValueError('Linked FSI preparation.')
@@ -196,7 +196,7 @@ def equilibrium_check(fluid,solid,settings):
 
 def verify_final_solvers(root,fluid,solid,settings):
     """Recompute accepted fields from the retained native CFD/FEA solves."""
-    from whisper.pressure_exchange import inspect_pressure,pressure_from_run
+    from .whisper_guard import inspect_pressure,pressure_from_run
     from whisper.models import ConvergenceCriteria
     from whisper.models import RunManifest
     from whisper.preparation import ExternalFlowRecipe,configuration as flow_configuration
