@@ -148,7 +148,7 @@ def spectrum(K, action, count):
         yield 1./float(vals[i]), mode, residual
 
 
-def run(view, settings, progress, *, buckling=False):
+def run(view, settings, progress, *, buckling=False, collect=None):
     count = Options.model_validate(settings).count
     K, free = system(view)
     progress("Building initial-stress stiffness" if buckling else "Integrating consistent mass")
@@ -185,8 +185,13 @@ def run(view, settings, progress, *, buckling=False):
             mass_motion = (metric@full)[:xyz.size].reshape(-1, 3).sum(axis=0)
             for ids, H, mass in equipment:
                 mass_motion += mass*(H@full[ids])
+            generalized = float(v@action(v))
+            if not np.isfinite(generalized) or generalized <= 0.:
+                raise ValueError("Nonpositive generalized modal mass.")
+            if collect is not None:
+                collect(xyz, generalized, eigenvalue)
             row.update(frequency_hz=np.sqrt(eigenvalue)/(2*pi),
-                       effective_mass_xyz_kg=(mass_motion**2/(v@action(v))).tolist())
+                       effective_mass_xyz_kg=(mass_motion**2/generalized).tolist())
         rows.append(row)
     if not rows:
         raise ValueError("No positive verified eigenvalue for this load direction and restraint.")
