@@ -127,6 +127,11 @@ def _prepare(root, setup, kit, x, t, bodies, *, include_budget=True):
 
 
 def prepare(kit_dir, settings, output, *, pressure_source=None, progress=print):
+    return _prepare_case(kit_dir, settings, output, pressure_source, progress, generate)
+
+
+def _prepare_case(kit_dir, settings, output, pressure_source, progress, mesher):
+    """The built-in reference uses a structured mesh and the same capture and replay."""
     setup = Setup.model_validate(settings)
     kit_dir, output = Path(kit_dir).absolute(), Path(output).absolute()
     if output.resolve().is_relative_to(kit_dir.resolve()):
@@ -155,7 +160,7 @@ def prepare(kit_dir, settings, output, *, pressure_source=None, progress=print):
         options = dict(local=fields) if fields else {}
         if setup.skin_probe:
             options["probe"] = setup.skin_probe
-        x, t, bodies = generate(sources, kit["parts"], setup.size_mm, progress, **options)
+        x, t, bodies = mesher(sources, kit["parts"], setup.size_mm, progress, **options)
         if setup.element_type == "C3D10":
             progress("Inserting shared midside nodes per installed member")
             x, t, bodies = upgrade(x, t, bodies)

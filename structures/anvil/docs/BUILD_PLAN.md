@@ -25,6 +25,8 @@ Z through AD can proceed while CFD validation continues. AE has two parts. Testi
 
 ### Z1 · Establish the baseline
 
+**Implemented for a synthetic specimen.** Run the [installed wing reference](WING_REFERENCE.md) for both orders and both independent load cases.
+
 - Add a small HELIX-compatible kit or a deterministic generator with a skin, spar, rib, root attachment and explicit load footprint. Give every part, joint, material and fixture a stable identity. Use synthetic inputs suitable for this repository. Keep user projects and hardware data local.
 - Exercise a restrained unit shear case and a separate applied couple. Define the sign convention, reference point and units. For each case publish the expected support reactions and moments from a hand calculation. Add a negative control that breaks the only connection to the support.
 - Store the input and mesh digests, material revisions, solution identity, element order, load resultants, member forces, strain energy and probe locations. Reuse [installed study replay](../src/anvil/fitted_study.py) and [numerical verification](../src/anvil/fitted_verification.py).
