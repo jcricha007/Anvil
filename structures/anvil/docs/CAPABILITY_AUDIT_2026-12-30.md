@@ -1,5 +1,7 @@
 # ANVIL capability audit
 
+This snapshot predates the installed wing, portable study, vibration, thermal and linked pressure changes. See the [current delivery status and open evidence](BUILD_PLAN.md#delivery-and-open-evidence) for the results of Z through AD and the manufactured AE checks.
+
 30 December 2026 · [ANVIL 0.40.0 at 0a5345a](https://github.com/jcricha007/Anvil/tree/0a5345a32eaea81f856da3a4fd04542225522742) · [Forward build plan](BUILD_PLAN.md)
 
 **Prioritize the installed wing-root load path.** The application can already solve a mechanical assembly and compare loads, modes, buckling, stresses and sensor locations without WHISPER. Historical aircraft runs show that balancing the applied loads can coexist with significant local stress changes. The immediate decisions concern joint geometry, restraint realism, mesh resolution and correlation.

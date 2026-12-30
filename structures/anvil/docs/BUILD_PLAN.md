@@ -2,26 +2,46 @@
 
 Updated 30 December 2026 · ANVIL 0.40.0 · [Capability audit and dependency map](CAPABILITY_AUDIT_2026-12-30.md)
 
-**Next decision — can we trust the predicted load path from the wing skin through the joints to the restraints?** Start with a repeatable mechanical load on a representative wing root. Use the same assembly and measurement locations when pressure becomes available. Keep a mechanical reference case alongside every aerodynamic case.
+**Next decision.** Can the joint model support a local strength calculation? The synthetic wing closes force and moment balance and reproduces the reference displacements. Its spar-seat peak still changed by 22.98% on C3D4 and 29.18% on C3D10 in the last refinement. Keep both sites under review. Start with measured seat geometry and the bond footprint, then repeat the paired comparisons before using local stresses for sizing.
 
-The [installed studies through Y](INSTALLED_ENGINEERING.md) already cover local refinement, combined loads, modes, buckling, material substitutions, screening, reporting and sensor comparisons. VALINOR provides the launch and project workflow. The next work is to make the structural results reproducible and establish where they agree with independent evidence.
+## Delivery and open evidence
 
-## Work order
-
-| Phase | Deliverable | WHISPER dependency | Start condition |
+| Phase | Delivered | WHISPER dependency | Next evidence |
 | --- | --- | --- | --- |
-| Z | Reproducible wing-root case and result identity | **None** | Start now with a small, redistributable structural kit |
-| AA | Resolve two competing stress peaks | **None** | Z baseline and fixed measurement sites |
-| AB | Calibrate joints and correlate a physical fixture | **None** | Start specimen design now. Measurement acceptance needs physical data. |
-| AC | Carry an installed study across VALINOR sessions | **None** | Develop alongside AA against Z |
-| AD | Consistent material, mass and load cases across studies | **None** | Z. Use AB data for hardware claims. |
-| AE | Qualify pressure replay on the installed assembly | **Reader and retained evidence** | Start with manufactured inputs in parallel. Repeat on the reviewed AA model. |
-| AF | Compare the design across flight conditions | **New or independently accepted CFD results** | Reviewed structure, accepted AE transfer and compatible flight data |
-| AG | Decide whether deformation feedback matters | **Live WHISPER and paired solvers** | A specific question left unanswered by the one-way analysis |
+| Z | [Mechanical reference](WING_REFERENCE.md), replay and paired probes | None | Preserve as the control alongside every pressure case |
+| AA | Resolution and joint trials, independent coarse CalculiX comparison | None | Resolve adhesive sampling, bore contact and fixture effects at both sites |
+| AB | [Signed joint fits and holdout checks](FIXTURE_CORRELATION.md) | None | Acquire independent bond, fastener and instrumented root data |
+| AC | [Portable installed study and selected review](PORTABLE_STUDY.md) | Only for pressure replay | Verify distribution of the matching bridge in the host release |
+| AD | [Common study inputs](SHARED_STUDIES.md), [vibration](INSTALLED_VIBRATION.md) and [heat transfer](INSTALLED_HEAT.md) | None for mechanical and thermal baselines | Measure modes and damping, verify thermal fields and establish sourced joint conductance |
+| AE | [Pressure isolation and linked evidence checks](INSTALLED_PRESSURE.md) on manufactured walls | Reader and retained evidence | Recheck on a reviewed aircraft with an accepted pressure field |
+| AF | Flight envelope pending | Accepted CFD per condition | Establish convergence at one condition before expanding the envelope |
+| AG | Two-way coupling decision pending | Live WHISPER and paired solvers | Quantify sensitivity to deformation first |
 
-Z through AD can proceed while CFD validation continues. AE has two parts. Testing the transfer mathematics can start immediately. Accepting a flight load requires evidence from the producer. Run the project browser, structural benchmarks and mechanical studies in an environment with no WHISPER package as a permanent regression check.
+The [installed studies](INSTALLED_ENGINEERING.md) share a reviewed baseline. A captured CFD job can be offline after capture. A pressure-loaded baseline still needs the matching reader for any study that replays it. Keep a separate purely mechanical case.
 
-## First three pull requests
+## Repeatable local checks
+
+Use the workbench3d and test extras on Windows with Python 3.12. Run from the repository root. The [local check command](../scripts/Test-InstalledStudies.py) fails on a missing requested check, including a skipped dependency. The first command needs no adjacent application. Add any combination of integration switches when those readers and the [VALINOR bridge](../../../integration/valinor/README.md) are available. Set ANVIL_CALCULIX_EXECUTABLE to a local CalculiX 2.23 executable for the independent comparison during the series.
+
+~~~powershell
+python structures/anvil/scripts/Test-InstalledStudies.py
+python structures/anvil/scripts/Test-InstalledStudies.py --valinor --whisper --foundry
+~~~
+
+Repeat after any change to the solver, study inputs, pressure reader or project packaging. Run the [standalone and host checks](../../../README.md#local-checks) separately. The engineering test package runs locally. Distribution to an installed host and physical correlation are separate checks.
+
+### Local verification on 30 December 2026
+
+| Targeted checks | Passed | Skipped |
+| --- | ---: | --- |
+| Installed assembly, wing, material and pressure regressions | 297 | 1 Intel oneMKL check |
+| Existing modal, forced response, thermal and thermoelastic suites | 391 | 4 fresh Elmer checks and 5 Windows symlink checks |
+| Standalone and VALINOR including local staging, desktop and host view | 126 | 0 |
+| Editable thermal and vibration reviews after moving the project inputs | 2 | 0 |
+
+These four groups contain 816 distinct passing tests. The shorter maintenance commands repeat selected checks. A missing FOUNDRY reader was also tested explicitly and returned a nonzero exit status. The structural comparisons used CalculiX 2.23 and Gmsh 4.15.2. No new aerodynamic solver run, external thermal solve or physical fixture result is included.
+
+## Mechanical reference and acceptance criteria
 
 ### Z1 · Establish the baseline
 
@@ -67,9 +87,7 @@ Compare signed force versus travel, slip onset, displacement at both sites and r
 
 **Implemented in ANVIL's closed-file bridge.** [Installed study transfer](PORTABLE_STUDY.md) packages the solution and one selected review into portable project copies. Live document autosave remains a separate channel.
 
-The live editor currently exchanges native solid or load-case inputs. The installed assembly has its own preview and solution directory. Add a versioned installed-study manifest that references the kit, baseline, editable setup, mesh, reviewed solution, studies, material cards, load sources and reports by digest. Use individual project attachments for large data. Avoid putting a solver directory in one JSON document.
-
-Test a fresh VALINOR process with the original working folder moved away. Recover the exact selected study and probe locations, or identify the missing attachment and disable dependent results. Test an older revision, a canceled update, a lost connection and an edited joint. Preserve unrelated documents. A host-side registration change belongs in the host repository.
+The versioned manifest references individual attachments. Tests move the original working folder away, open an older review in a new process and check unrelated documents, stale revisions, missing attachments and lost responses. The vibration and thermal tests restore editable controls and invalidate the original review after edits. The pressure test replays a saved audit with both original folders offline. Repeat the workflow with a distributed host package when available.
 
 ### AD · Reuse one material and load definition
 
