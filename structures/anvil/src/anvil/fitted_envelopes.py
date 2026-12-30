@@ -77,7 +77,10 @@ def run(view, settings, progress):
         if not cfg.flight and case.pressure not in (0., 1.):
             raise ValueError("Cannot scale a missing pressure field.")
         load, sources = mechanical(case)
+        structural = wrench(x, load, cfg.origin_m)
+        aerodynamic = wrench(x, case.pressure*aero, cfg.origin_m) if cfg.flight else None
         load += case.pressure*aero
+        external = wrench(x, load, cfg.origin_m)
         if cfg.free_flight:
             load = relieve(cfg, kit, x, t, bodies, cards, load, sources)
         if not np.isfinite(load).all() or not np.any(load):
@@ -113,6 +116,14 @@ def run(view, settings, progress):
                     limits.update({k: result[name][k], k+"_case": case.name})
                     if k == "stress_mpa":
                         limits["peak_cell"] = cell
+        closure = wrench(x, load+reaction, cfg.origin_m)
+        scale = float(np.linalg.norm(load, axis=1).sum())
+        span = float(np.linalg.norm(np.ptp(x-cfg.origin_m, axis=0)))
+        if (np.linalg.norm(closure["force_n"]) > 1.e-5*scale or
+                np.linalg.norm(closure["moment_nm"]) > 1.e-5*scale*span):
+            raise ValueError(f"{case.name} failed six-component equilibrium.")
         rows.append(dict(name=case.name, residual=err, applied=wrench(x, load, cfg.origin_m),
+                         external=external, mechanical=structural, pressure_load=aerodynamic,
+                         balancing=sources.get("relief"), closure=closure,
                          reaction=wrench(x, reaction, cfg.origin_m), members=result))
     return dict(envelope=envelope, cases=rows, retained_pressure=bool(cfg.flight))

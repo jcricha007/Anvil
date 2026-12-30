@@ -50,6 +50,11 @@ def compare(a, b):
 def execute(request, progress):
     from .fitted_study import prepare, study
     mode = request["mode"]
+    if mode == "rebuild":
+        from .fitted_identity import rebuild
+        result = rebuild(request["directory"], request["output"], request["documents"],
+                         pin=request["pin"], report=request["report"], progress=progress)
+        return execute(dict(mode="review", directory=str(result["root"])), progress)
     if mode in ("save_study", "open_study"):
         from .valinor_study import save, restore
         options = {k: v for k, v in request.items() if k != "mode"}

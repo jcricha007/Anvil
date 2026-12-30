@@ -99,6 +99,7 @@ class Setup(Record):
     equipment: Review | None = None
     forces_n: dict[str, Vector] = Field(default_factory=dict)
     overrides: dict[str, Card] = Field(default_factory=dict)
+    card_evidence: dict[str, dict] = Field(default_factory=dict, max_length=128)
     seats: list[Seat] = Field(default_factory=list, max_length=512)
     bond_modulus_pa: FiniteFloat = Field(default=1.e8, gt=0, le=1.e12)
     fastener_n_m: FiniteFloat = Field(default=1.e7, gt=0, le=1.e13)
@@ -214,6 +215,11 @@ def materials(kit, setup):
             not (set(setup.overrides) | set(setup.forces_n) | {s.part for s in setup.supports}) <= names):
         raise ValueError("The selected STEP, support, load or material assignment changed.")
     original = source_cards(kit)
+    for member, evidence in setup.card_evidence.items():
+        from .fitted_sections import material_record
+        card, ref = material_record(evidence["document"], original.get(member, {}))
+        if ref != evidence["ref"] or setup.overrides.get(member) != card:
+            raise ValueError("Material revision or properties changed. Rebuild the installed baseline.")
     cards = {}
     missing = []
     for n in names:

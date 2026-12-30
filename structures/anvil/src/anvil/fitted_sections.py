@@ -40,7 +40,7 @@ def fraction(heights, level):
     return np.where(level >= knots[:, -1], 1., np.where(level <= knots[:, 0], 0., y[:, 0]))
 
 
-def laminate(b, x, cells, stack):
+def laminate(b, x, cells, stack, *, second=False):
     """Yield ply, local axes, constitutive matrix and first barycentric moments."""
     section = stack.origin.section
     frame = np.array([section.x, section.y, section.z])
@@ -53,12 +53,16 @@ def laminate(b, x, cells, stack):
         raise ValueError("Select a smaller panel for layer integration.")
     heights = (x[cells]@normal-extent.min())/np.ptp(extent)
     # Integral of a barycentric coordinate equals 1/4 of the CDF with its knot duplicated.
-    previous = np.zeros_like(heights)
+    previous = np.zeros((len(cells), 4, 4)) if second else np.zeros_like(heights)
     level = 0.
     for p in section.plies:
         level += p.thickness_m/thickness
-        cumulative = np.column_stack([fraction(np.column_stack((heights, col)), level)
-                                      for col in heights.T])*.25
+        if second:
+            from .fitted_layer_moments import cut_moments
+            cumulative = cut_moments(heights, level)
+        else:
+            cumulative = np.column_stack([fraction(np.column_stack((heights, col)), level)
+                                          for col in heights.T])*.25
         weights = cumulative-previous
         previous = cumulative
         if not np.isfinite(weights).all() or weights.min() < -1.e-8:
@@ -75,7 +79,7 @@ def strain_matrix(g, axes):
     # local engineering strains 11, 22, 12, 33, 13, 23
     local = g@axes.T
     def term(i, j):
-        return (local[:, :, i, None]*axes[j]).reshape(-1, 12)
+        return (local[:, :, i, None]*axes[j]).reshape(len(g), -1)
     return np.stack([term(0, 0), term(1, 1), term(0, 1)+term(1, 0),
                      term(2, 2), term(0, 2)+term(2, 0), term(1, 2)+term(2, 1)], axis=1)
 
@@ -102,8 +106,11 @@ def run(view, settings, progress, *, assess=None):
     if not names or not names <= bodies.keys() or select.foundry.keys() & select.sections.keys():
         raise ValueError("Assign each selected installed member exactly once by name.")
     x, t = view["x"], view["cells"]
-    if t.shape[1] != 4:
-        raise ValueError("Material substitutions require straight C3D4 cells.")
+    quadratic = t.shape[1] == 10
+    if quadratic and assess:
+        raise ValueError("Ply failure recovery requires C3D4. Quadratic substitutions cover stiffness and mass.")
+    from .fitted_quadratic import MASS_WEIGHTS
+    rule = MASS_WEIGHTS if quadratic else np.full(4, .25)
     cfg = Setup.model_validate(data["setup"])
     source = source_cards(read_kit(view["root"]/"kit"))
     acceleration = np.subtract(cfg.gravity, cfg.frame)
@@ -122,7 +129,7 @@ def run(view, settings, progress, *, assess=None):
         else:
             stack = select.sections[name]
             section = stack.origin.section
-            volume = gradients(x, ids)[1].sum()
+            volume = gradients(x, ids[:, :4])[1].sum()
             h = sum(p.thickness_m for p in section.plies)
             if not np.isclose(section.area_m2, volume/h, rtol=.01, atol=1.e-12):
                 raise ValueError("Check planar member area against the selected COREWEAVE zone.")
@@ -130,15 +137,20 @@ def run(view, settings, progress, *, assess=None):
                                   section=stack.origin.section_sha256)
         mass = 0.
         dist = np.zeros((b["end"]-b["start"], 2)) if stack and name in cfg.forces_n else None
-        for i in range(0, len(ids), 6000):
-            cells = ids[i:i+6000]
-            grad, vol = gradients(x, cells)
-            delta = -blocks(grad, vol, old)
+        batch = 512 if quadratic else 6000
+        for i in range(0, len(ids), batch):
+            cells = ids[i:i+batch]
+            grad, vol = gradients(x, cells[:, :4])
             weights = np.zeros_like(cells, dtype=float)
-            if card:
+            if quadratic:
+                from .fitted_layer_moments import update
+                delta, weights = update(b, x, cells, grad, vol, old, card, stack)
+            elif card:
+                delta = -blocks(grad, vol, old)
                 delta += blocks(grad, vol, card)
                 weights[:] = .25*card.density_kg_m3
             else:
+                delta = -blocks(grad, vol, old)
                 for p, axes, D, fractions in laminate(b, x, cells, stack):
                     B = strain_matrix(grad, axes)
                     delta += (B.transpose(0, 2, 1)@D@B)*(vol*fractions.sum(1))[:, None, None]
@@ -146,11 +158,12 @@ def run(view, settings, progress, *, assess=None):
             mass += float(vol@weights.sum(1))
             if dist is not None:
                 np.add.at(dist[:, 0], cells-b["start"], vol[:, None]*weights)
-                np.add.at(dist[:, 1], cells-b["start"], vol[:, None]*.25)
-            change = vol[:, None]*(weights-.25*old.density_kg_m3)
+                np.add.at(dist[:, 1], cells-b["start"], vol[:, None]*rule)
+            change = vol[:, None]*(weights-rule*old.density_kg_m3)
             np.add.at(f, cells, change[:, :, None]*acceleration)
-            dof = (cells[:, :, None]*3+np.arange(3)).reshape(-1, 12)
-            K += sparse.coo_matrix((delta.ravel(), (np.repeat(dof, 12), np.tile(dof, (1, 12)).ravel())),
+            width = 3*cells.shape[1]
+            dof = (cells[:, :, None]*3+np.arange(3)).reshape(-1, width)
+            K += sparse.coo_matrix((delta.ravel(), (np.repeat(dof, width), np.tile(dof, (1, width)).ravel())),
                                    shape=K.shape).tocsr()
         if dist is not None:
             dist /= dist.sum(axis=0)

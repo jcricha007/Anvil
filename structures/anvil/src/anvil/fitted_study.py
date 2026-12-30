@@ -173,6 +173,8 @@ def _prepare_case(kit_dir, settings, output, pressure_source, progress, mesher):
                     audit=audit)
         if not setup.focus:
             data["setup"].pop("focus")
+        if not setup.card_evidence:
+            data["setup"].pop("card_evidence")
         if not setup.resolve_supports:
             data["setup"].pop("resolve_supports")
         if not setup.free_flight:

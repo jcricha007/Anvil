@@ -22,12 +22,14 @@ def run(view, request, progress):
     if key in ("benchmark", "measurements") and bool(data["inputs"]) != (key == "measurements"):
         raise ValueError("Select the matching validation operation.")
     data["results"] = modes[key](view, data["inputs"], progress)
+    from .fitted_identity import identities
+    data["baseline"] = identities(view)
     data["assumptions"] = {
         "joint_fit": "Initial signed branch with fixture compliance removed. No hardware correlation yet.",
         "joint_check": "Independent specimen. Two-sensor small-angle estimate. Slip flag is a residual screen.",
         "clamp": "Single elastic bond with constant clamp preload, closure and Coulomb slip.",
         "routes": "Topological loss and bounding box checks. Resolve geometry conflicts in HELIX.",
-        "materials": "C3D4 static substitution. Laminate transverse Poisson coupling is zero.",
+        "materials": "Straight C3D4 or C3D10 static trial. Laminate transverse Poisson coupling is zero.",
         "campaign": "Linear combinations. Each envelope value retains its own governing case.",
         "modes": "Restrained, undamped. Installed CG point masses omit rotary inertia.",
         "buckling": "Proportional solid stress with linear joints. Check mode and mesh sensitivity.",
