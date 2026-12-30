@@ -1,4 +1,4 @@
-"""A 10 mm slab with two films. Analytic, ANVIL, CalculiX and Elmer fields."""
+"""Check a two-film slab and the retained two-material Elmer wall against exact solutions."""
 import argparse
 from hashlib import sha256
 import json
@@ -71,23 +71,113 @@ def ccx(executable):
                     deck_sha256=sha256(deck.read_bytes()).hexdigest())
 
 
-def elmer(executable, root):
-    from .thermal_solid_meshing import ThermalBarRequest, run_thermal_bar
-    from .thermal_solid_archives import read_thermal_solid_run
-    request = ThermalBarRequest.model_validate(dict(kind="thermal_bar",
+def elmer_request():
+    from .thermal_solid_meshing import ThermalBarRequest
+    return ThermalBarRequest.model_validate(dict(kind="thermal_bar",
         segments=[dict(name="slab", length_m=.01, conductivity_w_mk=20.)],
         width_m=.01, height_m=.01, mesh_size_m=.004,
         boundaries=[dict(kind="convection", region=side, coefficient_w_m2k=2000., ambient_temperature_k=k)
                     for side, k in (("xmin", 300.), ("xmax", 330.))]))
-    path = run_thermal_bar(request, root, executable=executable)
+
+
+def export_elmer(root):
+    """Build and seal inputs with Gmsh. This step cannot establish solver agreement."""
+    from .io import case_digest, read_utf8_text
+    from .thermal_solids import SolidThermalCase
+    from .thermal_solid_meshing import mesh_thermal_bar, validate_thermal_bar_case
+    from .thermal_solid_native import export_thermal_solid_input
+    request = elmer_request()
+    mesh = mesh_thermal_bar(request, root)
+    case = SolidThermalCase.model_validate_json(read_utf8_text(mesh/"case.json"))
+    validate_thermal_bar_case(request, case)
+    path = export_thermal_solid_input(case, root)
+    return dict(directory=str(path), case_sha256=case_digest(case), nodes=len(case.mesh.nodes),
+                elements=len(case.mesh.tetrahedra), status="export_only", native_solver_executed=False)
+
+
+def elmer_field(case, temperature):
+    from .thermal_solid_meshing import validate_thermal_bar_case
+    validate_thermal_bar_case(elmer_request(), case)
+    return compare(np.asarray(case.mesh.nodes)[:, 0], np.asarray(temperature))
+
+
+def read_elmer(path):
+    from .io import case_digest
+    from .thermal_solid_archives import read_thermal_solid_run
     archive = read_thermal_solid_run(path)
-    return compare(np.asarray(archive["case"].mesh.nodes)[:, 0], np.array(archive["result"]["temperature_k"]))
+    field = elmer_field(archive["case"], archive["result"]["temperature_k"])
+    return dict(field, directory=str(archive["directory"]), case_sha256=case_digest(archive["case"]),
+                solver_sha256=archive["report"]["executable_sha256"], native_solver_executed=True)
+
+
+def elmer(executable, root):
+    from .thermal_solid_meshing import run_thermal_bar
+    return read_elmer(run_thermal_bar(elmer_request(), root, executable=executable))
+
+
+def composite(path):
+    """Reassemble the native mesh with ANVIL's installed steady conduction kernel."""
+    from .fitted_heat import _conduction, _temperatures
+    from .thermal_solid_archives import read_thermal_solid_run
+    archive = read_thermal_solid_run(path)
+    if archive["report"]["request_sha256"] != "bb150d71060bbf6187e89aa5a4e9db664b281762a5eee49bc65404ca8ca5a157":
+        raise ValueError("Select the retained composite wall with its original material and mesh identity.")
+    case = archive["case"]
+    x, cells = np.asarray(case.mesh.nodes), np.asarray(case.mesh.tetrahedra)
+    n = len(x)
+    blocks = []
+    # Assemble each material on its own node numbering. The scatter ties the common
+    # nodes exactly, without a fitted joint conductance or a penalty spring.
+    for body in case.bodies:
+        indices = cells[body.elements]
+        nodes, local = np.unique(indices, return_inverse=True)
+        count = len(nodes)
+        part = dict(name=body.name, start=0, end=count, first=0, stop=len(indices))
+        card = SimpleNamespace(name=body.name, density_kg_m3=1.)
+        view = dict(x=x[nodes], cells=local.reshape(indices.shape),
+                    preview=dict(data=dict(bodies=[part], audit=dict(connectors=[]))),
+                    operators=({body.name: card}, sparse.csr_matrix((0, count)), np.zeros(0)))
+        # Density and heat capacity drop out of this steady, zero-generation case.
+        prop = SimpleNamespace(material=body.name, source="retained wall",
+                               conductivity_w_mk=body.conductivity_w_mk, heat_capacity_j_kgk=1.)
+        settings = SimpleNamespace(properties={body.name: prop}, sink_k={}, heat_w={}, conductance_w_k={})
+        h = _conduction(view, settings)[0].tocoo()
+        blocks.append(sparse.coo_matrix((h.data, (nodes[h.row], nodes[h.col])), shape=(n, n)).tocsr())
+    coordinate = x[:, 0]
+    sink = np.zeros(n)
+    sink[np.abs(coordinate) < 1.e-10] = 400.
+    sink[np.abs(coordinate-.1) < 1.e-10] = 300.
+    steady = SimpleNamespace(reference_k=300., steps=0)
+    field, balance = next(_temperatures(blocks[0]+blocks[1], sparse.csr_matrix((n, n)),
+                                       np.zeros(n), sink, steady))
+    # Independent series resistance for 40 mm at k=10 and 60 mm at k=40.
+    flux = 100./(.04/10.+.06/40.)
+    exact = 400.-flux*(np.minimum(coordinate, .04)/10.+np.maximum(coordinate-.04, 0.)/40.)
+    reference = np.asarray(archive["result"]["temperature_k"])
+    errors = dict(anvil_vs_elmer=float(np.max(abs(field-reference))),
+                  anvil_vs_exact=float(np.max(abs(field-exact))),
+                  elmer_vs_exact=float(np.max(abs(reference-exact))))
+    interface = archive["result"]["interfaces"][0]
+    incoming = [float((h@(field-300.))[interface["nodes"]].sum()) for h in blocks]
+    native = [interface["heat_into_a_w"], interface["heat_into_b_w"]]
+    expected = flux*.02**2
+    if (not all(np.isfinite(v) and v <= .001 for v in errors.values())
+            or not np.allclose([incoming, native], [-expected, expected], rtol=0, atol=1.e-6)):
+        raise ValueError("Composite temperatures or signed interface heat disagree.")
+    return dict(max_error_k=errors, nodes=n, elements=len(cells), closure_w=balance["closure_w"],
+                heat_into_members_w=dict(anvil=incoming, elmer=native, exact=[-expected, expected]),
+                case_sha256=archive["report"]["request_sha256"], solver_sha256=archive["report"]["executable_sha256"],
+                source="retained Elmer 26.2 composite wall", fresh_elmer_run=False)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ccx", type=Path)
-    parser.add_argument("--elmer", type=Path)
+    parser.add_argument("--composite", type=Path, help="Compare the retained Elmer 26.2 two-material wall")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--elmer", type=Path, help="Run ElmerSolver 26.2 and verify the completed archive")
+    action.add_argument("--export-elmer", action="store_true", help="Mesh and seal solver inputs only")
+    action.add_argument("--read-elmer", type=Path, help="Verify a completed ANVIL Elmer slab archive")
     parser.add_argument("--runs", type=Path, default=Path("runs"))
     args = parser.parse_args()
     report = {}
@@ -97,8 +187,14 @@ def main():
         report[f"C3D{order}"] = dict(compare(v["x"][:, 0], t), balance=balance)
     if args.ccx:
         report["CalculiX"] = ccx(args.ccx)
+    if args.composite:
+        report["Composite wall"] = composite(args.composite)
     if args.elmer:
         report["Elmer"] = elmer(args.elmer, args.runs)
+    elif args.export_elmer:
+        report["Elmer inputs"] = export_elmer(args.runs)
+    elif args.read_elmer:
+        report["Elmer"] = read_elmer(args.read_elmer)
     print(json.dumps(report, allow_nan=False, indent=2))
 
 

@@ -38,15 +38,31 @@ The [solver](../src/anvil/fitted_environment.py) samples conductivity at the ele
 
 For the coarse [finite face](FACE_TRANSFER.md) shear case at 16 divisions, apply the above examples and the same sink, source and contacts used below. At steady state the C3D10 model reached 300.016 K and rejected 0.982928 W through Root, 0.015537 W by convection and 0.001535 W by radiation. Five steps of 0.1 s gave 295.174 K at 0.5 s. These synthetic inputs test the workflow only.
 
-## Independent temperature check
+## Independent temperature checks
+
+### Two-material wall with retained Elmer results
+
+Run the following from the repository root in the ANVIL environment. The [native Elmer 26.2 archive](../tests/fixtures/thermal_solid_native/README.md) contains the solver inputs, log and binary result. The comparison rechecks the archive, then assembles the steady ANVIL conduction matrix for each material on the same mesh. Shared interface nodes enforce a perfect bond. The calculation uses fixed end temperatures of 400 K and 300 K and insulated sides.
+
+~~~powershell
+python -m anvil.fitted_thermal_check --composite structures/anvil/tests/fixtures/thermal_solid_native/composite
+~~~
+
+The 40 mm and 60 mm layers conduct at 10 and 40 W/(m K) through a 20 mm square section. The resulting thermal resistance is 13.75 K/W. The two solvers and the analytical solution gave 7.272727 W flowing from left to right. The largest ANVIL to Elmer difference was 1.011 × 10⁻⁸ K over 439 nodes and 194 quadratic tetrahedra. The check requires agreement within 0.001 K at every node and 0.000001 W on both sides of the interface. This verifies steady conduction on this mesh only. It reuses a previous Linux run and cannot establish contact conductance, radiation or transient accuracy.
+
+### Slab with two convective faces
 
 The [film comparison](../src/anvil/fitted_thermal_check.py) uses a 10 mm cube with conductivity 20 W/(m K). The two X faces exchange with 300 and 330 K ambients at 2000 W/(m² K). Other faces are insulated. Compare every node with T = 310 + 1000 x for x in metres, requiring error below 0.001 K. Both ANVIL tetrahedral orders and a fresh CalculiX 2.23 brick run reproduced 310 and 320 K surface temperatures. Elmer 26.2 execution remains pending.
 
 ~~~powershell
 python -m anvil.fitted_thermal_check
 python -m anvil.fitted_thermal_check --ccx $env:ANVIL_CALCULIX_EXECUTABLE
+python -m anvil.fitted_thermal_check --export-elmer --runs .\film-input
 python -m anvil.fitted_thermal_check --elmer $env:ANVIL_ELMER_EXECUTABLE --runs .\film-comparison
+python -m anvil.fitted_thermal_check --read-elmer $completedRun
 ~~~
+
+The export command needs Gmsh 4.15.2. It generated a 423-node, 184-element input deck on Windows. The export is marked input-only and cannot pass as a solution. On a computer with ElmerSolver 26.2, run the solver command, then copy the complete run directory named in its result. Set $completedRun to that directory to check it again on another computer. The reader rechecks the native archive and requires the slab recipe and material, boundary and geometry identities. It rejects the composite archive for this comparison even though that archive passes its own solver checks.
 
 ## Reproduction on the synthetic wing
 

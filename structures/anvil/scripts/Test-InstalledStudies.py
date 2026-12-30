@@ -16,6 +16,8 @@ def selection(args):
                "fitted_faces", "fitted_heat", "fitted_vibration", "fitted_dynamics",
                "fitted_environment::test_film_analytic", "fitted_environment::test_radiation_balance_and_derivative",
                "fitted_environment::test_integrated_capacity_and_expansion",
+               "fitted_environment::test_elmer_inputs_and_slab_identity",
+               "fitted_environment::test_composite_elmer_replay",
                "fitted_environment::test_recover_transient_thermal_stress", "fitted_environment::test_bad_surface_table"]
     if os.environ.get("ANVIL_CALCULIX_EXECUTABLE"):
         modules.append("fitted_environment::test_calculix_field")

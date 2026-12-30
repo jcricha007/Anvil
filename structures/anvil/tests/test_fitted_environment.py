@@ -1,5 +1,6 @@
 """Independent thermal checks and rejection of incomplete surface and property data."""
 import os
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -85,3 +86,44 @@ def test_calculix_field():
 @pytest.mark.skipif(not os.getenv("ANVIL_ELMER_EXECUTABLE"), reason="select ElmerSolver 26.2")
 def test_elmer_field(tmp_path):
     assert check.elmer(os.environ["ANVIL_ELMER_EXECUTABLE"], tmp_path)["max_error_k"] < .001
+
+
+@pytest.mark.skipif(os.getenv("ANVIL_GMSH_TEST") != "1", reason="requires the Gmsh 4.15.2 mesher")
+def test_elmer_inputs_and_slab_identity(tmp_path):
+    from anvil.thermal_solids import SolidThermalCase
+    from anvil.io import case_digest
+    info = check.export_elmer(tmp_path)
+    root = Path(info["directory"])
+    assert not info["native_solver_executed"] and info["status"] == "export_only"
+    case = SolidThermalCase.model_validate_json((root/"request.json").read_bytes())
+    assert info["case_sha256"] == case_digest(case)
+    assert info["nodes"] == len(case.mesh.nodes) > 8
+    assert info["elements"] == len(case.mesh.tetrahedra) > 6
+    deck = (root/"native"/"case.sif").read_text(encoding="ascii")
+    assert "Heat Conductivity = Real 20\n" in deck
+    assert deck.count("Heat Transfer Coefficient = Real 2000\n") == 2
+    for value in (300, 330):
+        assert f"External Temperature = Real {value}\n" in deck
+    with pytest.raises(ValueError, match="complete"):
+        check.read_elmer(root)
+    exact = 310.+1000.*np.asarray(case.mesh.nodes)[:, 0]
+    assert check.elmer_field(case, exact)["max_error_k"] == 0.
+    with pytest.raises(ValueError, match="temperature error"):
+        check.elmer_field(case, exact+.002)
+    with pytest.raises(ValueError, match="Invalid reference"):
+        check.elmer_field(case, exact[:-1])
+    case.bodies[0].conductivity_w_mk = 22.
+    with pytest.raises(ValueError, match="properties"):
+        check.elmer_field(case, exact)
+
+
+def test_composite_elmer_replay():
+    archive = Path(__file__).parent/"fixtures"/"thermal_solid_native"/"composite"
+    result = check.composite(archive)
+    assert not result["fresh_elmer_run"]
+    assert result["nodes"] == 439 and result["elements"] == 194
+    assert max(result["max_error_k"].values()) < 1.e-6
+    for powers in result["heat_into_members_w"].values():
+        assert powers == pytest.approx([-80./11., 80./11.], abs=1.e-7)
+    with pytest.raises(ValueError, match="provenance"):
+        check.read_elmer(archive)
