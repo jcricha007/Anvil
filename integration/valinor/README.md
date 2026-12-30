@@ -79,3 +79,5 @@ dotnet build tests\valinor-view\ReviewProbe.csproj -c Release -p:ValinorRoot="$h
 The optional view probe needs an interactive Windows desktop with the WebView2 runtime. It references the host's own local view, opens a review in wide and narrow windows off screen, checks selection, scrolling and recovery, and disposes its temporary browser profile. Unbuilt optional probes are reported as skips. Keep build outputs local.
 
 On earlier VALINOR builds that do not recognize ANVIL, **Files** preserves and exports these documents. Staging alone does not register an application.
+
+For solved HELIX assemblies, see [portable installed studies](../../structures/anvil/docs/PORTABLE_STUDY.md). The installed-study manifest and its attachments have a separate route from native model editing.

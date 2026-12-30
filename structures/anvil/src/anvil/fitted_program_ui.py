@@ -171,6 +171,7 @@ class Studies(Q.QWidget):
         while self.form.rowCount():
             self.form.removeRow(0)
         self.fields = {}
+        self.widgets = {}
         key = self.kind.currentData()
         self.run.setEnabled(bool(key))
         self.scroll.setVisible(bool(key and self.options[key][2]))
@@ -229,6 +230,38 @@ class Studies(Q.QWidget):
                     read = lambda w=widget, fn=spec: fn(w.text().strip())
             self.form.addRow(label, widget)
             self.fields[name] = read
+            self.widgets[name] = widget
+
+    def restore_record(self, receipt):
+        """Restore the submitted values before exposing the saved result or its layers."""
+        data = receipt["data"]
+        index = self.kind.findData(data["study"])
+        if index < 0 or digest(data) != receipt["sha256"]:
+            raise ValueError("Unknown or changed installed review.")
+        self.kind.setCurrentIndex(index)
+        if set(data["inputs"]) != set(self.fields):
+            raise ValueError("Saved inputs require a different version of the study controls.")
+        for name, value in data["inputs"].items():
+            widget = self.widgets[name]
+            if isinstance(widget, Q.QLineEdit):
+                widget.setText(", ".join(map(str, value)) if isinstance(value, list) else str(value))
+            elif isinstance(widget, Q.QPlainTextEdit):
+                widget.setPlainText(value if isinstance(value, str) else json.dumps(value, indent=2))
+            elif isinstance(widget, Q.QComboBox):
+                widget.setCurrentText(value)
+            elif name == "cases":
+                widget.table.setRowCount(0)
+                for row in value:
+                    widget.add_case(row)
+            else:
+                widget.table.setRowCount(len(value))
+                for i, row in enumerate(value):
+                    values = [row[k] for k in widget.keys] if isinstance(row, dict) else row
+                    for j, item in enumerate(values):
+                        widget.table.setItem(i, j, Q.QTableWidgetItem(str(item)))
+        if digest({k: read() for k, read in self.fields.items()}) != digest(data["inputs"]):
+            raise ValueError("Reopened controls cannot represent the recorded inputs.")
+        self.accept(receipt)
 
     def csv(self, editor):
         from .beam_archives import _bytes
