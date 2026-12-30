@@ -25,6 +25,11 @@ def definitions(review):
         "modes": ("Natural frequencies",
             "Restrained, undamped modes. Include structural density and installed CG point masses. "
             "Pin inertia and equipment rotary inertia are omitted.", [("count", "Modes", 6)]),
+        "vibration": ("Harmonic vibration sweep",
+            "Excite the complete baseline load pattern at each frequency. Use a positive damping ratio "
+            "and amplitude scale. Check compliance recovery and repeat with additional modes.",
+            [("count", "Modes", 6), ("damping_ratio", "Damping ratio", float),
+             ("scale", "Amplitude scale", float), ("frequencies_hz", "Samples [Hz]", [0., 10., 20., 50.])]),
         "buckling": ("Elastic buckling",
             "Find positive multipliers of this restrained load from solid initial stress. "
             "The trial assumes linear joints and proportional loading. Inspect mesh sensitivity.",

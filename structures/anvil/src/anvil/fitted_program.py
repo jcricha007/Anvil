@@ -7,12 +7,14 @@ def run(view, request, progress):
     from . import fitted_envelopes, fitted_modes, fitted_sections
     from . import fitted_damage, fitted_validation
     from . import fitted_correlation
+    from . import fitted_vibration
     modes = {"failure": fitted_damage.failure, "fatigue": fitted_damage.fatigue,
              "joint_fit": fitted_correlation.fit, "joint_check": fitted_correlation.check,
              "measurements": fitted_validation.run, "benchmark": fitted_validation.run,
              "clamp": fitted_clamp.run, "routes": fitted_routes.run,
              "materials": fitted_sections.run, "campaign": fitted_envelopes.run,
              "modes": fitted_modes.run,
+             "vibration": fitted_vibration.run,
              "buckling": lambda v, s, p: fitted_modes.run(v, s, p, buckling=True)}
     key = request["study"]
     if key not in modes or not request.get("report") or not request.get("pin"):
@@ -32,6 +34,7 @@ def run(view, request, progress):
         "materials": "Straight C3D4 or C3D10 static trial. Laminate transverse Poisson coupling is zero.",
         "campaign": "Linear combinations. Each envelope value retains its own governing case.",
         "modes": "Restrained, undamped. Installed CG point masses omit rotary inertia.",
+        "vibration": "Harmonic multiplier on the full fixed load vector. Constant modal damping. Sampled peaks only.",
         "buckling": "Proportional solid stress with linear joints. Check mode and mesh sensitivity.",
         "failure": "In-plane maximum stress by ply. No delamination or stiffness degradation.",
         "fatigue": "Fully reversed proportional equivalent amplitude. Linear Miner sum over supplied blocks.",

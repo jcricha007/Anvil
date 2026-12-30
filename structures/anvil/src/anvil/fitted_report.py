@@ -6,6 +6,9 @@ import math
 def layers(data):
     result = data["results"]
     kind = data["study"]
+    if kind == "vibration":
+        peak = result["largest_sample"]
+        return {f'Sweep / {peak["hz"]:.6g} Hz / peak [mm]': peak["members_mm"]}
     if kind == "campaign":
         maps = {"Envelope / member peak [MPa]": {n: v["stress_mpa"] for n, v in result["envelope"].items()},
                 "Envelope / member motion [mm]": {n: v["motion_mm"] for n, v in result["envelope"].items()}}
