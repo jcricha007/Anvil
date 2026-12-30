@@ -1,7 +1,7 @@
 # ANVIL — Structural Analysis Workbench
 
-Current workflows, verified evidence and remaining engineering priorities:
-[capability and validation status](docs/CURRENT_CAPABILITIES.md).
+Start with the [build plan](docs/BUILD_PLAN.md) and [capability audit](docs/CAPABILITY_AUDIT_2026-12-30.md) for VALINOR, independent structural work and pressure dependencies.
+The [December 9 capability index](docs/CURRENT_CAPABILITIES.md) records earlier acceptance evidence.
 The [December 8 code review](docs/REVIEW_2026-12-08.md) preserves the original
 defects and debugging priorities as a historical record.
 
@@ -236,7 +236,7 @@ Version 0.22.0 adds nonlinear request editing, save/reopen, input export,
 background solve/cancel, and checked increment review in the 3D workbench.
 The shared CalculiX 2.23 solver and archive gates remain authoritative.
 [Workflow and Windows acceptance](docs/ANVIL_022_NONLINEAR_WORKFLOW.md).
-See the [current capability audit and next roadmap](docs/ROADMAP_2026-10-28.md)
+See the [October capability audit and roadmap](docs/ROADMAP_2026-10-28.md)
 and review of all 66 starred repositories (`docs/STARRED_REPOSITORIES_2026-10-28.md` in OXCART).
 
 ANVIL 021 (merged PR #238) added the independent checked nonlinear archive
@@ -289,8 +289,7 @@ remain supported. Gmsh and Elmer are optional; native executables are installed 
 [006 input export](docs/ANVIL_006.md), [005 saved-run review](docs/ANVIL_005.md),
 [004 project studies](docs/ANVIL_004.md), [003 mesh projects](docs/ANVIL_003.md),
 and [002 plate studies](docs/ANVIL_002.md) remain available.
-See the [build pathway and integration status](docs/BUILD_PATHWAY.md) for the
-implemented repositories and planned sequence.
+See the [historical build pathway](docs/BUILD_PATHWAY.md) for the earlier integration sequence.
 See [macOS setup](docs/MACOS_SETUP.md) for Mac Terminal commands. Native Mac
 acceptance remains to be completed. Existing case/result schema 1.0 is preserved. Study requests/reports now use 1.1;
 legacy 1.0 request files normalize to 1.1 with the SolidsPy default.

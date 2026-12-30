@@ -1,5 +1,7 @@
 # ANVIL build pathway and integration status
 
+For the current standalone sequence after milestone Y, see the [build plan](BUILD_PLAN.md) and [capability audit](CAPABILITY_AUDIT_2026-12-30.md).
+
 This page preserves the historical [ANVIL 025](ANVIL_025_BONDED_ASSEMBLIES.md)
 build sequence. It is not the current release record. See
 [`pyproject.toml`](../pyproject.toml) for the package version and the milestone

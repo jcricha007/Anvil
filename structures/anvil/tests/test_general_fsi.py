@@ -114,22 +114,28 @@ def test_preserved_capsule_trial_keeps_exact_settings_and_roles(tmp_path):
     import hashlib,json
     from anvil.general_fsi_native import _saved_capsule_trial
     from whisper.legacy_capsule import admit_capsule
-    # Use the repository's admitted Euler fixture, not a permissive mock parser.
-    import importlib.util
-    spec=importlib.util.spec_from_file_location('capsule_fixture',
-        Path(__file__).parents[3]/'aero/whisper/tests/test_legacy_capsule.py')
-    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    admission=module.admission()
+    # Exercise the installed producer API without importing another checkout's test suite.
+    from test_pressure_exchange import MESH
+    from whisper.workbench.cfd_run3d import build_run3d_case
+    expected_roles = {"interface": "wall", "outer": "farfield"}
+    mesh = tmp_path / "mesh.su2"
+    mesh.write_bytes(MESH)
+    cfg, _ = build_run3d_case(
+        mesh, {"SOLVER": "EULER", "REF_AREA": "1", "REF_LENGTH": "1", "REYNOLDS_LENGTH": "1"},
+        walls=["interface"], farfield=["outer"], symmetry=[],
+    )
+    admission = admit_capsule(cfg.encode("ascii"), MESH, roles=expected_roles,
+                              confirmed_mesh_frame=True, mesh_reference=mesh.name)
     source=tmp_path/'cfd/source';(source/'inputs').mkdir(parents=True)
     (source/'inputs/case.cfg').write_bytes(admission.config)
     (source/'admission.json').write_bytes(admission.admission_json)
-    changed=module.MESH.replace(b'1 0 0 1',b'1.001 0 0 1')
+    changed=MESH.replace(b'1 0 0 1',b'1.001 0 0 1')
     path=_saved_capsule_trial(tmp_path,tmp_path/'trial',changed)
     assert path.read_bytes()==admission.config
     assert (path.parent/'mesh.su2').read_bytes()==changed
     from whisper.legacy_owned_run import read_saved_case
     config,mesh,roles,pins=read_saved_case(path,'case.json')
-    assert roles==module.ROLES and mesh==changed and config==admission.config
+    assert roles==expected_roles and mesh==changed and config==admission.config
     (source/'inputs/case.cfg').write_bytes(admission.config+b'UNSUPPORTED_PHYSICS= YES\n')
     with pytest.raises(ValueError,match='Unsupported'):_saved_capsule_trial(tmp_path,tmp_path/'bad',changed)
 

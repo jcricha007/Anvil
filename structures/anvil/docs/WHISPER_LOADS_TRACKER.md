@@ -1,5 +1,7 @@
 # ANVIL one-way aircraft loads
 
+For VALINOR and the current distinction between mechanical work, saved pressure and live CFD, use the [dependency map](CAPABILITY_AUDIT_2026-12-30.md#whisper-dependencies) and [build plan](BUILD_PLAN.md). The checklist below records the original SKYFALL workflow.
+
 Use this checklist to track the path from a retained WHISPER result and a HELIX structural export to a reviewed ANVIL load case. A check means the listed behavior was verified locally. Shipping and full-aircraft qualification are separate checks below. Two-way preCICE coupling is deferred.
 
 [ANVIL workspace PR #1141](https://github.com/Project-Oxcart/Project-Oxcart/pull/1141) covers the review panel, pressure preview, static load controls, structural import and material assignments. The producer and installer changes are linked below.

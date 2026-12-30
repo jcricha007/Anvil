@@ -82,7 +82,7 @@ internal static class ReviewProbe
                 window.Show();
                 try
                 {
-                    await view.LoadEditorAsync(environment, root, Owner);
+                    await view.LoadEditorAsync(environment, root, Owner, Console.Error.WriteLine);
                     await view.RestoreAsync(state);
                     if (await view.ReadAsync() != state) throw new InvalidDataException("State changed on restore.");
                     var ready = await view.ExecuteScriptAsync("""
