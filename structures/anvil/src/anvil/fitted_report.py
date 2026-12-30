@@ -6,6 +6,11 @@ import math
 def layers(data):
     result = data["results"]
     kind = data["study"]
+    if kind == "thermal":
+        members = result["final_members"]
+        return {f"Thermal / final {title}": {n: r[key] for n, r in members.items()}
+                for title, key in (("maximum [K]", "max_k"), ("motion [mm]", "motion_mm"),
+                                   ("peak von Mises [Pa]", "peak_vm_pa"))}
     if kind == "vibration":
         peak = result["largest_sample"]
         return {f'Sweep / {peak["hz"]:.6g} Hz / peak [mm]': peak["members_mm"]}

@@ -77,6 +77,8 @@ Test a fresh VALINOR process with the original working folder moved away. Recove
 
 **Vibration.** [Installed sweeps and fixed-probe tracking](INSTALLED_VIBRATION.md) include a six-mesh comparison. Repeat on an instrumented specimen.
 
+**Thermal.** [Steady and transient conduction with incremental expansion](INSTALLED_HEAT.md) includes contact heat flow, energy closure and a time-step study. Refine spatially and cross-check against an independent thermal field.
+
 1. Start with restrained gravity, applied forces, equipment loads, acceleration and mount events. Add a separate free-flight inertia-relief check. Balance all six components and preserve the applied and balancing loads separately.
 2. Bind the material ID, revision, density, elastic constants, units, axes and applicable evidence to each member. Rebuild the baseline when material or mass changes. Extend installed substitutions beyond C3D4 only after comparing the isotropic limit and a known laminate coupon.
 3. For the same baseline, compare static deflection, frequencies, participating mass and elastic buckling across meshes. Track mode shapes when their order changes. Use an independent fixture or modal test for physical comparison.
