@@ -117,7 +117,7 @@ def kit(folder, *, sampling=4, width=8., seat_mm=0.):
     return pin
 
 
-def mesh(folder, parts, size, progress):
+def mesh(folder, parts, size, progress, *, wall_level=None):
     """Split each brick on its body diagonal with matching triangles on common faces."""
     level = round(2/size)
     if level not in (1, 2, 3) or size != 2/level:
@@ -127,6 +127,9 @@ def mesh(folder, parts, size, progress):
     for part in parts:
         origin, dims = BLOCKS[part["name"]]
         axes = [np.linspace(o, o+d, int(d*level/2)+1) for o, d in zip(origin, dims)]
+        if wall_level and part["name"] in ("Skin", "Spar"):
+            i = 2 if part["name"] == "Skin" else 0
+            axes[i] = np.linspace(origin[i], origin[i]+dims[i], wall_level+1)
         x = np.array(list(product(*axes)))
         shape = tuple(map(len, axes))
         strides = np.array([shape[1]*shape[2], shape[2], 1])
