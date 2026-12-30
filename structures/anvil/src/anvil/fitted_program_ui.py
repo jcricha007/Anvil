@@ -34,6 +34,18 @@ def definitions(review):
             "and amplitude scale. Check compliance recovery and repeat with additional modes.",
             [("count", "Modes", 6), ("damping_ratio", "Damping ratio", float),
              ("scale", "Amplitude scale", float), ("frequencies_hz", "Samples [Hz]", [0., 10., 20., 50.])]),
+        "loaded_sweep": ("Prestressed vibration sweep",
+            "Scale baseline stress separately from the oscillating force. Each row gives frequency in Hz, "
+            "amplitude multiplier and phase in degrees. Use 0 for unloaded stiffness, 1 for baseline preload.",
+            [("count", "Modes", 6), ("damping_ratio", "Damping ratio", float),
+             ("prestress_factor", "Prestress multiplier", float),
+             ("excitation", "Hz, magnitude, phase", [[0., 1., 0.], [10., 1., 0.]])]),
+        "pulse": ("Transient vibration",
+            "Start at rest about the chosen equilibrium. Enter signed multipliers on the fixed baseline force "
+            "at uniform times starting at zero. Include trailing zeros for free decay.",
+            [("count", "Modes", 6), ("damping_ratio", "Damping ratio", float),
+             ("prestress_factor", "Prestress multiplier", float), ("step_s", "Step [s]", float),
+             ("multipliers", "Load history", [0., 1., 0., 0., 0.])]),
         "thermal": ("Conduction and thermal expansion",
             "Use whole members as fixed temperature sinks. Enter total distributed power per heated member. "
             "Supply independent joint conductances and sourced isotropic properties. Zero steps for steady "

@@ -4,6 +4,20 @@ In **HELIX installed assembly → Studies**, start with **Natural frequencies**.
 
 Each mode contributes its generalized force divided by its modal stiffness and the complex dynamic factor 1 − r² + 2iζr. The solver uses the installed consistent mass matrix, including translated equipment point masses. The reported amplitude is the largest displacement over phase at each node. The reported phase is for the indicated component. The layer shows per-member maxima at the largest sampled response. A frequency grid can miss a narrow peak. Increase the mode count, check the recovered static compliance and repeat over a finer grid before interpreting it. The warnings at 95% compliance and at the last retained mode are screening aids. This analysis omits changing contact, aerodynamic feedback and rotary equipment inertia.
 
+## Preload, excitation spectra and transient response
+
+**Prestressed vibration sweep** and **Transient vibration** share the same static solution and load vector. Enter a prestress multiplier of zero to use the original elastic stiffness. A factor of one adds geometric stiffness from the recovered solid stress at the baseline load. Negative factors reverse the linear stress state. The application checks the reduced stiffness before calculating the loaded modes. Reject an unstable tangent and examine buckling, loads and restraints first.
+
+The sweep accepts rows of frequency in Hz, nonnegative amplitude multiplier and phase in degrees. Each multiplier and phase acts on the complete applied load vector. A positive ratio of critical damping is required. Review the loaded frequencies, effective masses, fraction of tangent compliance recovered, and the phase of the reported peak component. A zero response has no phase.
+
+Transient studies start at rest about the chosen equilibrium. Enter a signed list of multipliers at equal steps in seconds. The first number applies at time zero. A constant nonzero list produces a sudden step. Intervening loads vary linearly. Include trailing zeros to observe free decay. Each modal time advance uses a matrix exponential. The output gives signed displacement at the largest moving node and per-member amplitudes at each sample. The governing node can move. Halve the time step and increase mode count before interpreting a peak.
+
+Both studies assume small motions with linear joints. Stresses do not change contact state or material stiffness. The excitation uses one fixed spatial pattern. Time-varying pressure, centrifugal follower forces, multi-axis shaker histories and flutter require other models.
+
+### Synthetic pulse check
+
+Use the [finite face](FACE_TRANSFER.md) C3D10 shear model at level 2 and 16 divisions. With eight modes, 2% damping and baseline preload, the first frequency changed from 3746.323 Hz unloaded to 3746.178 Hz loaded. The tangent compliance recovery was 99.68%. Excite a triangular pulse with factors 0, 1 and 0 at 0, 80 and 160 microseconds, then hold zero to 600 microseconds. At both 2 and 1 microseconds per step the largest sampled response was 0.0057663 mm on Rib at 146 microseconds. Only the finer step met the 20-samples-per-cycle warning threshold for this modal basis. This comparison measures time sampling sensitivity on the fixture.
+
 ## Match modes at fixed locations
 
 After the [wing series](WING_REFERENCE.md), run this in PowerShell, replacing C3D4 with C3D10 for the second order. Enter probe coordinates in installed mm.

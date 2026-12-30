@@ -8,6 +8,7 @@ def run(view, request, progress):
     from . import fitted_damage, fitted_validation
     from . import fitted_correlation
     from . import fitted_vibration, fitted_heat
+    from . import fitted_dynamics
     from . import fitted_pressure_review
     modes = {"failure": fitted_damage.failure, "fatigue": fitted_damage.fatigue,
              "joint_fit": fitted_correlation.fit, "joint_check": fitted_correlation.check,
@@ -16,6 +17,7 @@ def run(view, request, progress):
              "materials": fitted_sections.run, "campaign": fitted_envelopes.run,
              "modes": fitted_modes.run,
              "vibration": fitted_vibration.run,
+             "loaded_sweep": fitted_dynamics.sweep, "pulse": fitted_dynamics.pulse,
              "thermal": fitted_heat.run,
              "pressure_balance": fitted_pressure_review.run,
              "buckling": lambda v, s, p: fitted_modes.run(v, s, p, buckling=True)}
@@ -39,6 +41,8 @@ def run(view, request, progress):
         "pressure_balance": "Steady wall pressure only. Restrained linear superposition on one reviewed mesh.",
         "modes": "Restrained, undamped. Installed CG point masses omit rotary inertia.",
         "vibration": "Harmonic multiplier on the full fixed load vector. Constant modal damping. Sampled peaks only.",
+        "loaded_sweep": "Proportional phasors about solid prestress. Linear joints and fixed load direction.",
+        "pulse": "Incremental response from rest. Linear interpolation between input samples. Sampled peaks only.",
         "thermal": "Isotropic conduction and incremental thermal stress only. Fixed sinks, constant contacts and properties.",
         "buckling": "Proportional solid stress with linear joints. Check mode and mesh sensitivity.",
         "failure": "In-plane maximum stress by ply. No delamination or stiffness degradation.",
