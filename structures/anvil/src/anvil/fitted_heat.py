@@ -40,7 +40,7 @@ def _gradient(points, cells):
     return g[:, None], volume
 
 
-def _conduction(view, case):
+def _conduction(view, case, fields=None):
     data = view["preview"]["data"]
     bodies = data["bodies"]
     cards, links, _ = view["operators"]
@@ -79,9 +79,13 @@ def _conduction(view, case):
             width = cells.shape[1]
             index = (np.repeat(cells, width), np.tile(cells, (1, width)).ravel())
             grad = (g@g.swapaxes(-1, -2)).mean(axis=1)
-            conduction = prop.conductivity_w_mk*grad*vol[:, None, None]
+            conductivity, cp = prop.conductivity_w_mk, prop.heat_capacity_j_kgk
+            if fields is not None:
+                from .fitted_environment import coefficients
+                conductivity, cp = coefficients(case, name, *fields, cells, kernel)
+            conduction = conductivity*grad*vol[:, None, None]
             mass = vol*cards[name].density_kg_m3
-            local = prop.heat_capacity_j_kgk*mass[:, None, None]*kernel
+            local = (cp*mass)[:, None, None]*kernel
             capacity += sparse.coo_matrix((local.ravel(), index), shape=(n, n)).tocsr()
             h += sparse.coo_matrix((conduction.ravel(), index), shape=(n, n)).tocsr()
             np.add.at(q, cells, vol[:, None]*kernel.sum(axis=1))
@@ -125,7 +129,7 @@ def _temperatures(h, capacity, q, sink, case):
                       input_w=float(q.sum()), closure_w=balance)
 
 
-def _expansion(view, case, temp, K, free, solve):
+def _expansion(view, case, temp, K, free, solve, *, thermal_strain=None):
     x, t = view["x"], view["cells"]
     bodies = view["preview"]["data"]["bodies"]
     cards = view["operators"][0]
@@ -136,11 +140,11 @@ def _expansion(view, case, temp, K, free, solve):
     for b in bodies:
         name = b["name"]
         lam, mu = lame(cards[name])
-        scale = (3*lam+2*mu)*case.properties[name].expansion_per_k
+        scale = (3*lam+2*mu)*(case.properties[name].expansion_per_k if thermal_strain is None else 1.)
         for i in range(b["first"], b["stop"], 4096):
             ids = t[i:min(b["stop"], i+4096)]
             linear, v = gradients(x, ids[:, :4])
-            delta = temp[ids]-case.reference_k
+            delta = temp[ids]-case.reference_k if thermal_strain is None else thermal_strain[ids]
             if quadratic:
                 load = np.zeros((len(ids), 10, 3))
                 for weight, p in rule:
@@ -161,13 +165,14 @@ def _expansion(view, case, temp, K, free, solve):
     for b in bodies:
         name = b["name"]
         lam, mu = lame(cards[name])
-        scale = (3*lam+2*mu)*case.properties[name].expansion_per_k
+        scale = (3*lam+2*mu)*(case.properties[name].expansion_per_k if thermal_strain is None else 1.)
         maximum, minimum, peak = -np.inf, np.inf, 0.
         for i in range(b["first"], b["stop"], 4096):
             ids = t[i:min(b["stop"], i+4096)]
             g, _ = _gradient(x, ids)
             grad = u[ids].transpose(0, 2, 1)[:, None]@g
-            pressure = lam*np.trace(grad, axis1=2, axis2=3)-scale*((temp[ids]-case.reference_k)@values.T)
+            delta = temp[ids]-case.reference_k if thermal_strain is None else thermal_strain[ids]
+            pressure = lam*np.trace(grad, axis1=2, axis2=3)-scale*(delta@values.T)
             sigma = mu*(grad+grad.swapaxes(-1, -2))+pressure[:, :, None, None]*np.eye(3)
             principal = np.linalg.eigvalsh(sigma)
             maximum = max(maximum, float(principal.max()))
