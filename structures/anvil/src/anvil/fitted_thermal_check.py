@@ -13,10 +13,18 @@ from .fitted_environment import Environment, solve
 from .fitted_quadratic import elevate
 
 
-def slab(order):
+def slab(order, divisions=1):
     x = .01*np.array([[0., 0., 0.], [1., 0., 0.], [1., 1., 0.], [0., 1., 0.],
                       [0., 0., 1.], [1., 0., 1.], [1., 1., 1.], [0., 1., 1.]])
     t = np.array([[0, 1, 2, 6], [0, 2, 3, 6], [0, 3, 7, 6], [0, 7, 4, 6], [0, 4, 5, 6], [0, 5, 1, 6]])
+    if divisions > 1:
+        if divisions > 16:
+            raise ValueError("Use at most 16 slab divisions.")
+        vertices = np.indices((divisions,)*3).reshape(3, -1).T
+        points = vertices[:, None, :]+np.rint(100*x).astype(int)
+        x, indices = np.unique(points.reshape(-1, 3), axis=0, return_inverse=True)
+        x = x*.01/divisions
+        t = indices.reshape(-1, 8)[:, t].reshape(-1, 4)
     if order == 10:
         x, t = elevate(x, t)
     data = dict(bodies=[dict(name="Slab", start=0, end=len(x), first=0, stop=len(t))],
@@ -101,10 +109,12 @@ def elmer_field(case, temperature):
     return compare(np.asarray(case.mesh.nodes)[:, 0], np.asarray(temperature))
 
 
-def read_elmer(path):
+def read_elmer(path, expected=None):
     from .io import case_digest
     from .thermal_solid_archives import read_thermal_solid_run
     archive = read_thermal_solid_run(path)
+    if expected is not None and case_digest(archive["case"]) != expected:
+        raise ValueError("Completed Elmer solve uses a different slab mesh or recipe.")
     field = elmer_field(archive["case"], archive["result"]["temperature_k"])
     return dict(field, directory=str(archive["directory"]), case_sha256=case_digest(archive["case"]),
                 solver_sha256=archive["report"]["executable_sha256"], native_solver_executed=True)
@@ -173,6 +183,9 @@ def composite(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ccx", type=Path)
+    parser.add_argument("--prepared", type=Path, help="Verify an exported slab and reuse its exact mesh")
+    parser.add_argument("--case-sha256", help="Expected prepared case fingerprint")
+    parser.add_argument("--benchmarks", action="store_true", help="Check transient films and nonlinear radiation")
     parser.add_argument("--composite", type=Path, help="Compare the retained Elmer 26.2 two-material wall")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--elmer", type=Path, help="Run ElmerSolver 26.2 and verify the completed archive")
@@ -180,6 +193,8 @@ def main():
     action.add_argument("--read-elmer", type=Path, help="Verify a completed ANVIL Elmer slab archive")
     parser.add_argument("--runs", type=Path, default=Path("runs"))
     args = parser.parse_args()
+    if bool(args.prepared) != bool(args.case_sha256) or (args.export_elmer and args.prepared):
+        parser.error("Use --prepared and --case-sha256 together, separately from --export-elmer.")
     report = {}
     for order in (4, 10):
         v = slab(order)
@@ -189,12 +204,26 @@ def main():
         report["CalculiX"] = ccx(args.ccx)
     if args.composite:
         report["Composite wall"] = composite(args.composite)
+    if args.benchmarks:
+        from .fitted_thermal_reference import benchmarks
+        report["Independent solutions"] = benchmarks()
+    if args.prepared:
+        from .fitted_thermal_reference import prepared
+        case = prepared(args.prepared, args.case_sha256)
+        report["Prepared slab"] = dict(case_sha256=args.case_sha256, status="inputs_verified")
     if args.elmer:
-        report["Elmer"] = elmer(args.elmer, args.runs)
+        if args.prepared:
+            from .thermal_solid_native import solve_thermal_solid
+            if args.runs.resolve().is_relative_to(args.prepared.resolve()):
+                parser.error("Write native results outside the prepared input folder.")
+            run = solve_thermal_solid(case, args.runs, executable=args.elmer)
+            report["Elmer"] = read_elmer(run, args.case_sha256)
+        else:
+            report["Elmer"] = elmer(args.elmer, args.runs)
     elif args.export_elmer:
         report["Elmer inputs"] = export_elmer(args.runs)
     elif args.read_elmer:
-        report["Elmer"] = read_elmer(args.read_elmer)
+        report["Elmer"] = read_elmer(args.read_elmer, args.case_sha256)
     print(json.dumps(report, allow_nan=False, indent=2))
 
 
