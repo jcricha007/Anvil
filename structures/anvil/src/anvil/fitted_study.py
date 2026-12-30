@@ -166,11 +166,13 @@ def _prepare_case(kit_dir, settings, output, pressure_source, progress, mesher):
             x, t, bodies = upgrade(x, t, bodies)
         audit, _ = _prepare(root, setup, kit, x, t, bodies)
         advanced = (setup.focus or setup.refinement or setup.element_type == "C3D10" or setup.skin_probe or
-                    setup.distributed_bond or setup.distributed_bearing)
+                    setup.distributed_bond or setup.distributed_bearing or setup.face_patches)
         kind = "anvil-installed-v2" if advanced else "anvil-installed-v1"
         data = dict(kind=kind, setup=setup.model_dump(mode="json"), bodies=bodies,
                     nodes=_write_array(root, "nodes.npy", x), cells=_write_array(root, "cells.npy", t),
                     audit=audit)
+        if not setup.face_patches:
+            data["setup"].pop("face_patches")
         if not setup.focus:
             data["setup"].pop("focus")
         if not setup.card_evidence:
@@ -207,7 +209,7 @@ def _read(root, pin=None):
     validate_review(kit, setup.equipment, legacy="equipment" not in data["setup"])
     quadratic = setup.element_type == "C3D10"
     if data["kind"] == "anvil-installed-v1" and (quadratic or setup.focus or setup.refinement or setup.skin_probe
-            or setup.distributed_bond or setup.distributed_bearing):
+            or setup.distributed_bond or setup.distributed_bearing or setup.face_patches):
         raise ValueError("Expected a second-generation installed study.")
     x = _array(root, "nodes.npy", data["nodes"], np.float64, 3, MAX_NODES if quadratic else 260000)
     t = _array(root, "cells.npy", data["cells"], np.int32, 10 if quadratic else 4, 800000)

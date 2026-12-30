@@ -54,12 +54,9 @@ def projection(q, points, normals):
     return weights, np.linalg.norm(closest-points, axis=1)
 
 
-class Surface:
-    def __init__(self, x, cells, bodies, targets):
-        self.bodies = [b for b in bodies if b["role"] in ("skin", "control_surface", "hatch")
-                       and (not targets or b["name"] in targets)]
-        if not self.bodies or targets and set(targets) != {b["name"] for b in self.bodies}:
-            raise ValueError("Choose installed skins, hatches or control surfaces for WHISPER.")
+class FaceIndex:
+    def __init__(self, x, cells, bodies):
+        self.bodies = bodies
         surfaces = [boundary(cells[b["first"]:b["stop"]]) for b in self.bodies]
         self.ids = np.repeat(np.arange(len(surfaces)), [len(f) for f in surfaces])
         self.faces = np.concatenate(surfaces)
@@ -99,6 +96,15 @@ class Surface:
                 i = a[best]
                 dist[i], ids[i], bary[i] = delta[best], b[best], w[best]
         return ids, dist, bary
+
+
+class Surface(FaceIndex):
+    def __init__(self, x, cells, bodies, targets):
+        selected = [b for b in bodies if b["role"] in ("skin", "control_surface", "hatch")
+                    and (not targets or b["name"] in targets)]
+        if not selected or targets and set(targets) != {b["name"] for b in selected}:
+            raise ValueError("Choose installed skins, hatches or control surfaces for WHISPER.")
+        super().__init__(x, cells, selected)
 
 
 def transfer(packet, x, t, bodies, *, targets=(), gap=.0005, cosine=.5, origin=(0., 0., 0.)):

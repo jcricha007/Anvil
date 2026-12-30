@@ -1,0 +1,43 @@
+# Finite face transfer and section stress
+
+In the installed assembly mesh settings, **Finite face joints (JSON)** optionally replaces individual spring stencils. The default empty object preserves existing studies. Select the exact connector label. For example, these two selections apply to the synthetic wing.
+
+~~~json
+{
+  "Skin|Root": {"centre_mm": [0,0,3], "normal_a": "-Y", "rectangle_mm": [8,2], "divisions": 16},
+  "Spar|Root #1": {"centre_mm": [0,0,0], "normal_a": "-Y", "radii_mm": [0.5,0.95], "divisions": 16}
+}
+~~~
+
+The normal points outward from A. Dimensions follow the two remaining installed axes in XYZ order. The rectangle must match the scheduled bond area. An annular seat must share its centre, axis and inner radius with the scheduled hole. Choose the outer radius from the actual load footprint. Integration sites must lie on coincident opposite planar faces. Review the outline separately for gaps between sites. A seat represents linear load spread on undrilled solids. Use the drilled-bearing model for a machined hole.
+
+The same scalar interpolation and its transpose transfer relative motion and restoring force. Each footprint conserves the total scheduled stiffness. The rectangle uses composite Gauss integration. Annuli use equal-area radial bins. Vary the number of divisions separately from mesh size. The application records the selected faces with the solution.
+
+## Repeat the comparison
+
+~~~powershell
+python -m anvil.wing_faces .\wing-shear --case shear
+python -m anvil.wing_faces .\wing-couple --case couple
+~~~
+
+The [generator](../src/anvil/wing_faces.py) also replaces the two internal bonds by their full rectangular faces. Each run solves three meshes at 16 divisions and repeats the fine mesh at 32. Inspect faces.json and the original [point-spring series](WING_REFERENCE.md) together. The annular outer radius is illustrative. Local stresses have no measured acceptance basis.
+
+| Case | Order | Last peak change, adhesive / seat | Change from doubling integration, adhesive / seat |
+| --- | --- | --- | --- |
+| Shear | C3D4 | 6.82% / 15.60% | 0.244% / 0.026% |
+| Shear | C3D10 | 2.90% / 23.73% | 2.901% / 0.034% |
+| Couple | C3D4 | 18.35% / 22.76% | 0.040% / 0.027% |
+| Couple | C3D10 | 4.08% / 18.21% | 0.005% / 0.031% |
+
+## Check the transferred load away from the edge
+
+A fixed cut at Y = 2 mm integrates the +Y stress trace in each member from the outboard elements. Three triangle points integrate stress and first moment on the aligned straight elements. The scalar below is the largest absolute normal stress reconstructed from axial force and two bending moments over the full rectangular section. It excludes shear and local concentrations.
+
+| Case, C3D10 | Coarse MPa | Middle MPa | Fine MPa |
+| --- | ---: | ---: | ---: |
+| Shear, skin | 0.424763 | 0.426556 | 0.426928 |
+| Shear, spar | 0.552825 | 0.528330 | 0.509708 |
+| Couple, skin | 0.503656 | 0.465733 | 0.462687 |
+| Couple, spar | 0.528357 | 0.500208 | 0.486175 |
+
+The last quadratic section changes were below 4% in these four comparisons. Keep the raw peaks and their original two-step checks open. In particular, the seat remains mesh sensitive. Obtain the actual washer footprint, bore, clearances and joint stiffness before deciding which transfer model is representative. Compare measured section strains and local response independently.
