@@ -50,6 +50,10 @@ def compare(a, b):
 def execute(request, progress):
     from .fitted_study import prepare, study
     mode = request["mode"]
+    if mode in ("save_study", "open_study"):
+        from .valinor_study import save, restore
+        options = {k: v for k, v in request.items() if k != "mode"}
+        return (save if mode == "save_study" else restore)(**options)
     if mode == "preview":
         path, pin = prepare(request["kit"], request["setup"], request["output"], pressure_source=request.get("pressure_source"), progress=progress)
         return dict(directory=str(path), pin=pin)

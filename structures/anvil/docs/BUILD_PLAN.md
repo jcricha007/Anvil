@@ -65,6 +65,8 @@ Compare signed force versus travel, slip onset, displacement at both sites and r
 
 ### AC · Save the complete installed study
 
+**Implemented in ANVIL's closed-file bridge.** [Installed study transfer](PORTABLE_STUDY.md) packages the solution and one selected review into portable project copies. Live document autosave remains a separate channel.
+
 The live editor currently exchanges native solid or load-case inputs. The installed assembly has its own preview and solution directory. Add a versioned installed-study manifest that references the kit, baseline, editable setup, mesh, reviewed solution, studies, material cards, load sources and reports by digest. Use individual project attachments for large data. Avoid putting a solver directory in one JSON document.
 
 Test a fresh VALINOR process with the original working folder moved away. Recover the exact selected study and probe locations, or identify the missing attachment and disable dependent results. Test an older revision, a canceled update, a lost connection and an edited joint. Preserve unrelated documents. A host-side registration change belongs in the host repository.

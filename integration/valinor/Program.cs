@@ -6,7 +6,7 @@ using Valinor.Projects;
 
 namespace AnvilBridge;
 
-internal static class Program
+internal static partial class Program
 {
     internal const string Owner = "anvil.fea";
     internal const string Release = "0.40.0";
@@ -24,6 +24,8 @@ internal static class Program
 
     private static object Run(Request job, string directory)
     {
+        if (job.Action is "save-study" or "open-study")
+            return Study(job, directory);
         bool listing = job.Action == "list";
         bool creating = job.Action == "create";
         bool extracting = job.Action == "extract";

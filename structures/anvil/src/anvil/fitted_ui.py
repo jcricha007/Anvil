@@ -309,6 +309,8 @@ class InstalledDialog(Q.QDialog):
         self.conditions = LoadsPage(self)
         self.tabs.insertTab(2, self.conditions, "Loads")
         self.stop = self.button("Cancel run", self.cancel.set)
+        self.portable = self.button("VALINOR study…", self.portable_study)
+        bottom.addWidget(self.portable)
         bottom.addWidget(self.stop)
         self.busy(False)
 
@@ -625,6 +627,7 @@ class InstalledDialog(Q.QDialog):
             self.status.setText("Inputs changed. Preview the updated assembly.")
 
     def busy(self, active):
+        self.portable.setEnabled(not active)
         self.tabs.setEnabled(not active)
         self.stop.setEnabled(active)
         ready = bool(not active and self.review and self.review["solved"])
@@ -642,6 +645,46 @@ class InstalledDialog(Q.QDialog):
             if output:
                 source = str(Path(self.fields["source"].text().strip()).absolute()) if self.pressure.isChecked() else None
                 self.start(dict(mode="preview", kit=self.folder, setup=settings, output=output, pressure_source=source))
+        except Exception as exc:
+            self.status.setText(str(exc)[:500])
+
+    def portable_study(self):
+        if self.mode:
+            return
+        actions = ["Open from a project copy"]
+        if self.review and self.review["solved"]:
+            actions.extend(["Save as a new project", "Add to a project copy"])
+        choice, ok = Q.QInputDialog.getItem(self, "Installed study", "Closed VALINOR projects", actions, 0, False)
+        if not ok:
+            return
+        try:
+            from .valinor import transfer
+            from .valinor_study import FORMAT
+            from uuid import uuid4
+            options = {}
+            if choice != "Save as a new project":
+                project, _ = Q.QFileDialog.getOpenFileName(self, "Closed project", "", "VALINOR (*.valinor)")
+                if not project:
+                    return
+                listing = transfer("list", project=project)
+                options.update(project=project, expected=listing["snapshot"])
+            if choice == actions[0]:
+                studies = {d["name"]+" / "+d["id"]: d["id"] for d in listing["documents"]
+                           if d["format"] == FORMAT and d["owner"] == "anvil.fea"}
+                if not studies:
+                    raise ValueError("This project has no installed ANVIL studies.")
+                name, ok = Q.QInputDialog.getItem(self, "Open", "Installed study", list(studies), 0, False)
+                if not ok:
+                    return
+                parent = Q.QFileDialog.getExistingDirectory(self, "Restore into a new folder under")
+                if parent:
+                    self.start(dict(mode="open_study", output=str(Path(parent)/("installed-"+uuid4().hex[:16])),
+                                    document=studies[name], **options))
+            else:
+                target, _ = Q.QFileDialog.getSaveFileName(self, "Save new copy with all retained evidence",
+                                                          "", "VALINOR (*.valinor)")
+                if target:
+                    self.verify("save_study", output=target, selected=self.program.record, **options)
         except Exception as exc:
             self.status.setText(str(exc)[:500])
 
@@ -748,6 +791,8 @@ class InstalledDialog(Q.QDialog):
         self.cancel.clear()
         self.busy(True)
         self.status.setText(dict(preview="Meshing and checking installed loads", solve="Solving all fitted members",
+                            save_study="Saving a verified VALINOR project copy",
+                            open_study="Checking installed attachments and solution",
                             review="Verifying the retained study", compare="Replaying both meshes",
                             member_trends="Replaying three meshes and checking member stress and movement",
                             refine_peak="Remeshing and solving two levels around the original peak",
@@ -774,7 +819,16 @@ class InstalledDialog(Q.QDialog):
         try:
             if error:
                 raise ValueError(error)
-            if action == "program":
+            if action == "save_study":
+                self.status.setText("Saved VALINOR study "+receipt["document"])
+            elif action == "open_study":
+                selected = receipt.pop("selected")
+                self.present(receipt, reopen=True)
+                if selected:
+                    self.program.restore_record(selected)
+                    self.tabs.setCurrentWidget(self.program)
+                    self.status.setText("Restored saved results. Review the recorded inputs before a new run.")
+            elif action == "program":
                 self.program.accept(receipt["program"])
             elif action == "refine_peak":
                 self.accept_peak(receipt)

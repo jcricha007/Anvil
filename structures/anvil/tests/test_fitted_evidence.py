@@ -143,6 +143,10 @@ assert tab.save.isEnabled() and host.field.currentIndex() == 1
 table.table.item(0, 1).setText("3")
 assert not tab.record and host.field.count() == 1
 assert table.values()[0]["acceleration"] == 3.
+data.update(inputs={"cases": table.values()})
+tab.reset(review)
+tab.restore_record(dict(data=data, sha256=digest(data)))
+assert tab.fields["cases"]()[0]["acceleration"] == 3. and tab.record
 tab.kind.setCurrentIndex(tab.kind.findData("fatigue"))
 d = tab.findChildren(DataTable)[0]
 for i in range(2):
