@@ -66,9 +66,9 @@ def verify(folder, packet, checkpoint=lambda: None):
     return packet
 
 
-def inspect_pressure(directory, expected_sha256=None, *, checkpoint=lambda: None):
-    packet = exchange.inspect_pressure(directory, expected_sha256, checkpoint=checkpoint)
-    return verify(Path(directory)/"source", packet, checkpoint)
+def inspect_pressure(directory, *args, **kwargs):
+    packet = exchange.inspect_pressure(directory, *args, **kwargs)
+    return verify(Path(directory)/"source", packet, kwargs.get("checkpoint", lambda: None))
 
 
 def pressure_from_run(directory, *args, **kwargs):
