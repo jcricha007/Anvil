@@ -4,6 +4,8 @@ ANVIL is a standalone finite element analysis workbench. Use the 3D desktop to i
 
 See the [current build plan](structures/anvil/docs/BUILD_PLAN.md) and [capability audit](structures/anvil/docs/CAPABILITY_AUDIT_2026-12-30.md) for the structural priorities, test evidence and WHISPER dependencies.
 
+For a reproducible structural example, start with the [four-member wing](structures/anvil/docs/WING_REFERENCE.md). Open a solved case under **Loads and CFD → HELIX installed assembly → Studies** to review [vibration](structures/anvil/docs/INSTALLED_VIBRATION.md), [thermal response](structures/anvil/docs/INSTALLED_HEAT.md), [joint measurements](structures/anvil/docs/FIXTURE_CORRELATION.md) or an optional [WHISPER pressure contribution](structures/anvil/docs/INSTALLED_PRESSURE.md).
+
 ## Start on Windows
 
 Use 64-bit CPython 3.12 with Tk. Open PowerShell in the repository root and create an environment for this checkout.
@@ -51,7 +53,7 @@ Independent CAD, meshing and structural workflows run without the suite host. Ex
 | Import verified CFD pressure and replay WHISPER runs | Install the matching [WHISPER](https://github.com/jcricha007/Whisper) package and its `software/owned-process` package in the ANVIL environment. Keep the original pressure evidence available. |
 | Import fitted airframe structures | Provide the HELIX structural STEP and matching component kit. See [installed assembly](structures/anvil/docs/HELIX_INSTALLED_ASSEMBLY.md). |
 | Read COREWEAVE studies | Install a compatible `oxcart_coreweave` package. Some joint review actions also require SKYFALL. |
-| Save a live model in VALINOR | Use a compatible engineering package. An installed-assembly study has a separate directory for the kit, preview and results. Retain that directory with the project. |
+| Save a live model in VALINOR | Use a compatible engineering package. Save a solved assembly and selected review separately through [portable installed studies](structures/anvil/docs/PORTABLE_STUDY.md) with the matching bridge. |
 | Use legacy material and design links | Some controls still import SKYFALL compatibility modules. Check the receiving workflow before assuming a material or pressure assignment has transferred. |
 
 For pressure exchange with a sibling WHISPER checkout, install its base package and process manager as shown below. Keep the WHISPER desktop in its own environment because its viewer pins different PyVista and VTK versions.
@@ -62,6 +64,8 @@ For pressure exchange with a sibling WHISPER checkout, install its base package 
 ```
 
 ## Local checks
+
+Use the [installed study checks](structures/anvil/docs/BUILD_PLAN.md#repeatable-local-checks) to exercise the wing reference, independent thermal and vibration studies and optional package integrations.
 
 Run the launcher tests first. The next commands exercise structural benchmarks and real Gmsh volume meshing, including the Vulcan preset. The mesh tests can take several minutes.
 

@@ -30,3 +30,10 @@ On the fine C3D10 shear model, a unit scale and 2% assumed damping gave a larges
 | C3D10 | 16492 | 0.004658 | 3583.8 | 12714.5 | 1611.8 |
 
 At six fixed points, the assigned MAC values were above 0.99 for these four modes. The linear fourth frequency remains sensitive to resolution. The table describes a synthetic 14 mm span specimen. An actual test still needs specimen dimensions, calibrated damping, measured boundary conditions and independent instrument readings. The buckling factors are linearized eigenvalues for the recorded load vector.
+
+Summing the first four effective modal masses in each installed direction gives the following results. Each cell reports X, Y and Z in grams, converted from the per-mode kg values in the comparison record. The mass participating in Y is much smaller. Check more modes for excitation along Y even if the shear response is stable.
+
+| Order | Coarse (g) | Middle (g) | Fine (g) |
+| --- | --- | --- | --- |
+| C3D4 | 0.7730, 0.1731, 0.7870 | 0.7720, 0.1724, 0.7871 | 0.7717, 0.1714, 0.7873 |
+| C3D10 | 0.7713, 0.1710, 0.7876 | 0.7715, 0.1695, 0.7875 | 0.7716, 0.1695, 0.7875 |

@@ -2,7 +2,11 @@
 
 Open **Loads and CFD → HELIX installed assembly**. Solve or reopen a reviewed case and select **Studies**. These separate trials run in the isolated worker. Each one replays the baseline, checks the preview and solution identities and leaves the original solution and strength margins intact. Changing inputs clears the result. **Export evidence** writes a new JSON file containing inputs, outputs and both identities. An exported digest checks consistency only.
 
-## O–R checklist
+## Studies added after Y
+
+The [wing reference](WING_REFERENCE.md) exercises two load paths and two element orders. Use the same solved baseline for [joint calibration](FIXTURE_CORRELATION.md), [load and material comparisons](SHARED_STUDIES.md), [harmonic vibration](INSTALLED_VIBRATION.md) and [thermal expansion](INSTALLED_HEAT.md). With retained pressure, run the [WHISPER audit](INSTALLED_PRESSURE.md). Include one selected review per [VALINOR revision](PORTABLE_STUDY.md).
+
+## O-R checklist
 
 - [x] O. Queue the initial Vulcan preview and hidden mesh redraw until the workbench is shown. Discard the preset on geometry edits or a newer mesh. The Windows pressure regression now covers replacement before show.
 - [x] P. During local refinement review two successive changes in displacement, volume, RMS, peak and volume-weighted P95 of cell stresses. Flag peak travel over one previous median edge, low shape quality or a sample with fewer than 20 cells. The latter is a sampling warning. The original peak always remains visible.
