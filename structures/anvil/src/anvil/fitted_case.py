@@ -126,7 +126,8 @@ class Setup(Record):
 
     @model_validator(mode="after")
     def local_targets(self):
-        if self.face_patches and (self.distributed_bond or self.distributed_bearing or
+        if self.face_patches and (self.distributed_bond or
+                                  self.distributed_bearing and any(p.radii_mm for p in self.face_patches.values()) or
                                   self.interfaces and self.interfaces.root_spread_mm):
             raise ValueError("Select finite faces separately from alternate transfer models.")
         if self.resolve_supports and self.free_flight:

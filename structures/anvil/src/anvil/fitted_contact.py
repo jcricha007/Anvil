@@ -170,7 +170,7 @@ def solve(system, force, fixed, progress=lambda *_: None):
         iterations=steps, fasteners=rows)
 
 
-def trial(view, progress=print):
+def trial(view, progress=print, *, collect=None):
     from .fitted_elasticity import tangent, wrench
     from .fitted_verification import element_fields
     from .fitted_case import Setup
@@ -192,6 +192,7 @@ def trial(view, progress=print):
     if not (force <= 1.e-5 and moment <= 1.e-5):
         raise ValueError("Contact trial failed support force or moment balance.")
     peak = {}
+    field = np.empty(len(cells)) if collect is not None else None
     for b in data["bodies"]:
         n = b["name"]
         peak[n] = 0.
@@ -201,6 +202,10 @@ def trial(view, progress=print):
             if not np.isfinite(vm).all():
                 raise ValueError("Nonfinite stress in contact trial.")
             peak[n] = max(peak[n], float(vm.max()))
+            if field is not None:
+                field[i:i+len(vm)] = vm
+    if collect is not None:
+        collect(dict(view, u=u, stress=field))
     return dict(report, reaction=wrench(x, reaction, cfg.origin_m), force_error=force,
                 moment_error=moment, peak_pa=peak, max_displacement_m=float(np.linalg.norm(u, axis=1).max()))
 

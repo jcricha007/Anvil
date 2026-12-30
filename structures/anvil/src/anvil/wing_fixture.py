@@ -23,7 +23,7 @@ CARD = dict(name="Synthetic alloy r1", E_GPa=70., nu=.3, density_kg_m3=2700.)
 SITES = {"adhesive": ("Skin", [2.31, .87, 3.]), "seat": ("Spar", [0., .73, -.43])}
 
 
-def _geometry(folder):
+def _geometry(folder, bore=None):
     import gmsh
     if gmsh.isInitialized():
         raise ValueError("Run the wing reference in a separate process with an idle Gmsh runtime.")
@@ -35,7 +35,15 @@ def _geometry(folder):
             gmsh.model.add(name)
             for key, (corner, size) in BLOCKS.items():
                 if name in (key, "structure"):
-                    gmsh.model.occ.addBox(*corner, *size)
+                    occ = gmsh.model.occ
+                    box = occ.addBox(*corner, *size)
+                    if bore and key in ("Spar", "Root"):
+                        y = corner[1]-.1
+                        stop = bore.depth_mm if key == "Spar" else .1
+                        tool = occ.addCylinder(0., y, 0., 0., stop-y, 0., bore.hole_mm/2)
+                        cut, _ = occ.cut([(3, box)], [(3, tool)])
+                        if len(cut) != 1 or cut[0][0] != 3:
+                            raise ValueError("The reference bore must leave a single solid.")
             gmsh.model.occ.synchronize()
             path = folder/("structure.step" if name == "structure" else f"part-{name}.step")
             gmsh.write(str(path))
@@ -63,14 +71,16 @@ def _grid(start, width, count):
     return start + (np.arange(count)+.5)*width/count
 
 
-def kit(folder, *, sampling=4, width=8., seat_mm=0.):
+def kit(folder, *, sampling=4, width=8., seat_mm=0., bore=None):
     """Generate genuine STEP solids and a pinned HELIX installation schedule."""
     if sampling not in (2, 4, 8) or not 2 <= width <= 8 or not abs(seat_mm) <= .5:
         raise ValueError("Reference joint outside specimen.")
     folder = Path(folder)
     folder.mkdir()
-    _geometry(folder)
-    design = digest(BLOCKS)
+    if bore and seat_mm:
+        raise ValueError("The reference bore is centred.")
+    _geometry(folder, bore)
+    design = digest([BLOCKS, bore.hole_mm, bore.depth_mm, bore.pin_mm]) if bore else digest(BLOCKS)
     plan = dict(design_sha256=design, materials={key: CARD for key in BLOCKS}, joints={})
     record = dict(version=1, units="SI", design_sha256=design, parts=[], patches={}, schedules={})
     for key, (origin, size) in BLOCKS.items():
@@ -79,14 +89,25 @@ def kit(folder, *, sampling=4, width=8., seat_mm=0.):
         record["parts"].append(dict(name=key, role="web" if key == "Spar" else key.lower(), parent="Wing",
             volume_mm3=int(np.prod(size)), centroid_mm=(np.array(origin)+np.array(size)/2).tolist(),
             sha256=sha256(data).hexdigest()))
-    lines = ["id,a,b,contact_body,method,adhesive_mm,fasteners,hole_mm,area_mm2,kind,fitting"]
+        if bore and key in ("Spar", "Root"):
+            part = record["parts"][-1]
+            depth = bore.depth_mm if key == "Spar" else 2.
+            removed = depth*np.pi*(bore.hole_mm/2)**2
+            centre = np.array([0., depth/2 if key == "Spar" else -1., 0.])
+            total = part["volume_mm3"]
+            part.update(volume_mm3=total-removed, centroid_mm=(
+                (total*np.asarray(part["centroid_mm"])-removed*centre)/(total-removed)).tolist())
+    lines = ["id,a,b,contact_body,method,adhesive_mm,fasteners,hole_mm,area_mm2,kind,fitting"
+             + (",diameter_mm" if bore else "")]
 
     def joint(a, b, sites, area, fastener=False):
         method = "Fastened" if fastener else "Bonded"
         key = a+"|"+b
         plan["joints"][key] = dict(method=method)
         record["patches"][key] = [[x/1000, y/1000, z/1000, area*1.e-6/len(sites)] for x, y, z in sites]
-        lines.append(f"{key},{a},{b},{b},{method},0.1,{int(fastener)},{int(fastener)},{area},Reference,")
+        diameter = bore.hole_mm if bore and fastener else int(fastener)
+        pin = (f",{bore.pin_mm}" if fastener else ",") if bore else ""
+        lines.append(f"{key},{a},{b},{b},{method},0.1,{int(fastener)},{diameter},{area},Reference,{pin}")
 
     joint("Skin", "Root", list(product(_grid(-width/2, width, sampling), [0.], _grid(2., 2., 2))), width*2)
     joint("Skin", "Spar", list(product([-.5, .5], _grid(0., 12., 6), [2.])), 24.)
@@ -95,6 +116,12 @@ def kit(folder, *, sampling=4, width=8., seat_mm=0.):
     files = {"connections.csv": "\n".join(lines)+"\n", "bores.csv": "joint,index\n",
              "fasteners.csv": "joint,index,x_mm,y_mm,z_mm,nx,ny,nz,hole_mm,drilled\n"
                               f"Spar|Root,1,0,0,{seat_mm},0,1,0,1,False\n"}
+    if bore:
+        files["fasteners.csv"] = ("joint,index,x_mm,y_mm,z_mm,nx,ny,nz,hole_mm,drilled\n"
+                                  f"Spar|Root,1,0,0,0,0,1,0,{bore.hole_mm},True\n")
+        files["bores.csv"] = ("joint,index,part,x_mm,y_mm,z_mm,end_x_mm,end_y_mm,end_z_mm,hole_mm\n"
+                              f"Spar|Root,1,Spar,0,0,0,0,{bore.depth_mm},0,{bore.hole_mm}\n"
+                              f"Spar|Root,1,Root,0,-2,0,0,0,0,{bore.hole_mm}\n")
     for name, text in files.items():
         (folder/name).write_bytes(text.encode())
         record["schedules"][name] = sha256(text.encode()).hexdigest()
