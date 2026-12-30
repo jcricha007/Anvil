@@ -10,6 +10,10 @@ def definitions(review):
                    temperature_c=None, preload_n=None, fixture_n_mm=None, axis="Z", direction=1,
                    force_uncertainty_n=None, travel_uncertainty_mm=None, limit_n=None, provenance="manufactured")
     trace = dict(specimen="", travel_force=[[None, None] for _ in range(3)])
+    properties = {name: dict(material=card.get("name", name), source="", conductivity_w_mk=None,
+                             heat_capacity_j_kgk=None, expansion_per_k=None)
+                  for name, card in review["cards"].items()}
+    contacts = {joint["label"]: None for joint in review["connector_settings"]}
     adhesive = [g["label"] for g in review["connector_settings"] if g["kind"] == "adhesive" and g["count"] <= 64]
     return {
         "materials": ("FOUNDRY and COREWEAVE substitutions",
@@ -30,6 +34,14 @@ def definitions(review):
             "and amplitude scale. Check compliance recovery and repeat with additional modes.",
             [("count", "Modes", 6), ("damping_ratio", "Damping ratio", float),
              ("scale", "Amplitude scale", float), ("frequencies_hz", "Samples [Hz]", [0., 10., 20., 50.])]),
+        "thermal": ("Conduction and thermal expansion",
+            "Use whole members as fixed temperature sinks. Enter total distributed power per heated member. "
+            "Supply independent joint conductances and sourced isotropic properties. Zero steps for steady "
+            "state or up to 240 implicit steps from the reference temperature. Results show thermal stress alone.",
+            [("reference_k", "Stress-free [K]", float), ("sink_k", "Sink members [K]", {}),
+             ("heat_w", "Power by member [W]", {}), ("conductance_w_k", "Joints [W/K]", contacts),
+             ("properties", "Thermal properties", properties), ("steps", "Steps", 0),
+             ("step_s", "Step [s] (use 1 for steady)", float)]),
         "buckling": ("Elastic buckling",
             "Find positive multipliers of this restrained load from solid initial stress. "
             "The trial assumes linear joints and proportional loading. Inspect mesh sensitivity.",
