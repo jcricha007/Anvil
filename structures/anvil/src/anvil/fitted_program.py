@@ -6,7 +6,9 @@ def run(view, request, progress):
     from . import fitted_clamp, fitted_routes
     from . import fitted_envelopes, fitted_modes, fitted_sections
     from . import fitted_damage, fitted_validation
+    from . import fitted_correlation
     modes = {"failure": fitted_damage.failure, "fatigue": fitted_damage.fatigue,
+             "joint_fit": fitted_correlation.fit, "joint_check": fitted_correlation.check,
              "measurements": fitted_validation.run, "benchmark": fitted_validation.run,
              "clamp": fitted_clamp.run, "routes": fitted_routes.run,
              "materials": fitted_sections.run, "campaign": fitted_envelopes.run,
@@ -21,6 +23,8 @@ def run(view, request, progress):
         raise ValueError("Select the matching validation operation.")
     data["results"] = modes[key](view, data["inputs"], progress)
     data["assumptions"] = {
+        "joint_fit": "Initial signed branch with fixture compliance removed. No hardware correlation yet.",
+        "joint_check": "Independent specimen. Two-sensor small-angle estimate. Slip flag is a residual screen.",
         "clamp": "Single elastic bond with constant clamp preload, closure and Coulomb slip.",
         "routes": "Topological loss and bounding box checks. Resolve geometry conflicts in HELIX.",
         "materials": "C3D4 static substitution. Laminate transverse Poisson coupling is zero.",

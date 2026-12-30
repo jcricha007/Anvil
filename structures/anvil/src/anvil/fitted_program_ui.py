@@ -6,6 +6,10 @@ from .fitted_case import digest
 
 
 def definitions(review):
+    fixture = dict(joint="", source="", hardware_revision="", material_lot="", geometry_and_layup="",
+                   temperature_c=None, preload_n=None, fixture_n_mm=None, axis="Z", direction=1,
+                   force_uncertainty_n=None, travel_uncertainty_mm=None, limit_n=None, provenance="manufactured")
+    trace = dict(specimen="", travel_force=[[None, None] for _ in range(3)])
     adhesive = [g["label"] for g in review["connector_settings"] if g["kind"] == "adhesive" and g["count"] <= 64]
     return {
         "materials": ("FOUNDRY and COREWEAVE substitutions",
@@ -48,6 +52,15 @@ def definitions(review):
             "Use signed readings and positive absolute tolerances in mm.",
             [("source", "Test source and revision", str), ("fixture", "Fixture and loading", str),
              ("readings", "Readings", "csv")]),
+        "joint_fit": ("Freeze joint calibration",
+            "Use one joint label and a signed pre-slip branch. Record crosshead travel in mm and force in N. "
+            "Export evidence before checking a different specimen.",
+            [("fixture", "Test conditions", fixture), ("fit", "Fit specimen", trace)]),
+        "joint_check": ("Check joint and fixture",
+            "Paste the prior evidence data.results into Frozen fit. Match conditions. Supply two signed "
+            "displacement sensors in the same transverse plane. Manufactured checks remain unqualified.",
+            [("frozen", "Frozen fit", {}), ("fixture", "Test conditions", fixture),
+             ("check", "Check specimen", trace), ("readings", "Sensor pair", "csv")]),
         "routes": ("Load paths and service openings",
             "Check the loss of each joint and member. Hatch bounds come from the mesh. "
             "For openings without a panel supply boxes in installed mm. Each entry needs "
