@@ -33,6 +33,48 @@ python -m anvil.fitted_flights resolution.json comparison.json
 
 Paths in the plan are relative to the plan file. Use a new output outside every case. Inspect the pressure-only, mechanical and combined contributions, signs, coverage, resultant forces and moments. Check member motion, peak von Mises stress, cell index and centroid. The governing case can differ by member and quantity. A centroid locates a cell, not the exact stress peak. Compare fixed sites separately with the [joint study](FACE_TRANSFER.md). The output always records **flight_qualified = false**. It does not establish a flight limit.
 
+## Compare OpenFOAM with SU2
+
+Use the [paired reader](../src/anvil/fitted_pair.py) after checking each solver's spatial and domain studies separately. The inputs are two solved installed directories. Use the same structural mesh, physical assembly, target parts, pressure reference, constraints, event loads, projection settings and moment origin. Each solution must have one closed wall with consistent winding. The two fluid meshes and marker names may differ.
+
+The command below shows plan construction. These numerical limits are illustrative for the 10 mm manufactured check. Replace the declarations and limits with values justified for the intended comparison before reviewing results.
+
+~~~powershell
+function Get-InstalledCase($folder) {
+    $view = Get-Content (Join-Path $folder 'preview.json') -Raw | ConvertFrom-Json
+    [ordered]@{
+        directory = $folder
+        preview_sha256 = $view.sha256
+        condition = 'matched reference'
+        label = $folder
+    }
+}
+$pair = [ordered]@{
+    openfoam = Get-InstalledCase 'foam'
+    su2 = Get-InstalledCase 'su'
+    limits = [ordered]@{
+        velocity_m_s = 0.001
+        density_kg_m3 = 0.0001
+        extent_mm = 0.001
+        area_relative = 0.001
+        volume_relative = 0.001
+        force_n = 1e-8
+        moment_nm = 1e-10
+        nodal_load_l2_n = 1e-8
+        motion_mm = 1e-9
+        stress_pa = 0.001
+    }
+}
+[IO.File]::WriteAllText((Join-Path $PWD 'pair.json'), ($pair | ConvertTo-Json -Depth 5))
+python -m anvil.fitted_pair pair.json paired-result.json
+~~~
+
+The check reads incompressible Slipstream speed, density and the rotated native +X direction. For SI ideal-gas SU2 Euler with zero sideslip it derives velocity from Mach, gas properties, temperature and angle of attack. Both require atmospheric pressure as the opposing pressure. The maximum coordinate difference over bounding boxes and area centroids, total area and enclosed volume screen for geometry mismatches. Confirm the actual exterior revision separately.
+
+Incompatible inputs stop before publication. Response differences beyond the supplied bounds write the comparison and return a nonzero exit code. Force and moment differences are OpenFOAM minus SU2, pressure only. Inspect all components, the load-vector norm and the largest pointwise displacement and cell stress differences. These measures can reveal a different distribution even when net resultants agree. Viscous and compressibility assumptions can differ. Passing the comparison does not establish aerodynamic accuracy.
+
+The [closed-wall regression](../tests/test_fitted_pair.py) exercises a linear pressure gradient on a structural tetrahedron. One route samples a Slipstream wall. The other surrounds the same body with twelve synthetic SU2 fluid cells. Each gives +0.0001 N in X. Doubling one pressure gradient exceeds the comparison limits and a 10% speed mismatch stops the comparison.
+
 ## Screen deformation feedback
 
 From a solved assembly with one retained wall, open **Studies → Wall feedback sensitivity**. Supply a positive reference length in mm and a trial pressure slope in Pa/m. Start with zero slope to reproduce the original response. A positive slope adds gauge pressure where the wall moves outward. Compare justified positive and negative bounds, keeping displacement within 0.1% of the reference length. Use relaxation above zero and at most one, with 2 to 50 trials. A failed convergence, pressure or motion check stops the study.

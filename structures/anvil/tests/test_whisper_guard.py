@@ -27,7 +27,7 @@ p 1 4 float
 """
 
 
-def manufactured(tmp_path, fault="", multiplier=1):
+def manufactured(tmp_path, fault="", multiplier=1, *, speed=10., rho=1.2, wall=WALL):
     root = tmp_path/"openfoam"
 
     def put(name, value):
@@ -35,7 +35,7 @@ def manufactured(tmp_path, fault="", multiplier=1):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(value, encoding="utf8")
 
-    config = dict(rho=1.2, flow_model="incompressible", wind_speed=10, quality="coarse", mesh_from="fixture")
+    config = dict(rho=rho, flow_model="incompressible", wind_speed=speed, quality="coarse", mesh_from="fixture")
     put("whisper-inputs/request.json", json.dumps(dict(config=config)))
     coverage = dict(coverage_basis=BASIS, faces=4, coverage_pct=100, layers=3)
     put("whisper-inputs/reused-mesh-evidence.json", json.dumps({"layer_coverage": {"model": coverage}}))
@@ -47,17 +47,18 @@ def manufactured(tmp_path, fault="", multiplier=1):
     for name, body in logs.items():
         put("case/log."+name, body)
     base = "case/postProcessing/"
-    put(base+"maxU/0/fieldMinMax.dat", "40 mag(U) 0 (0 0 0) 0 11 (0 0 0) 0\n")
+    put(base+"maxU/0/fieldMinMax.dat", f"40 mag(U) 0 (0 0 0) 0 {speed*1.1} (0 0 0) 0\n")
     times = list(range(1, 41))
     if fault == "duplicate":
         times = [40]*40
     if fault == "restart":
         times[-2] = 1
-    rows = "# Time Cd Cl Cs CmPitch CmRoll CmYaw\n"+"".join(f"{i} {multiplier/60} 0 0 0 0 0\n" for i in times)
+    cd = 2*multiplier/(rho*speed**2)
+    rows = "# Time Cd Cl Cs CmPitch CmRoll CmYaw\n"+"".join(f"{i} {cd} 0 0 0 0 0\n" for i in times)
     put(base+"forceCoeffs1/0/coefficient.dat", rows+("41 0.1\n" if fault == "partial" else ""))
     t = 5 if fault == "stale" else 40
     put(base+"forces1/0/force.dat", f"# Time pressure_x viscous_x\n{t} {multiplier*.0001} 0\n")
-    put(base+"surfaces1/40/modelSurface.vtk", WALL.replace("-5", str(-5*multiplier)))
+    put(base+"surfaces1/40/modelSurface.vtk", wall.replace("0 -5 0 0", f"0 {-6*multiplier/rho} 0 0"))
     model = dict(frontal_area_m2=.0001, bbox_m=[[0., 0., 0.], [.01, .01, .01]])
     stage = dict(command="simpleFoam -parallel", status="completed", return_code=0)
     seal(root, dict(status="done", model=model), [stage],
