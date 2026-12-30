@@ -18,6 +18,37 @@ Both studies assume small motions with linear joints. Stresses do not change con
 
 Use the [finite face](FACE_TRANSFER.md) C3D10 shear model at level 2 and 16 divisions. With eight modes, 2% damping and baseline preload, the first frequency changed from 3746.323 Hz unloaded to 3746.178 Hz loaded. The tangent compliance recovery was 99.68%. Excite a triangular pulse with factors 0, 1 and 0 at 0, 80 and 160 microseconds, then hold zero to 600 microseconds. At both 2 and 1 microseconds per step the largest sampled response was 0.0057663 mm on Rib at 146 microseconds. Only the finer step met the 20-samples-per-cycle warning threshold for this modal basis. This comparison measures time sampling sensitivity on the fixture.
 
+## Compare vibration measurements
+
+Open **Studies → Compare vibration measurements** on a solved, restrained assembly. Identify the specimen revision, sensor calibration, support details, temperature and initial load. Include sensor masses in the model if they influence the test. Choose a prestress multiplier and more predicted modes than expected in the test band, up to 12. Set allowable frequency error in percent, minimum modal assurance criterion (MAC), assumed damping ratio and absolute damping ratio tolerance before viewing results.
+
+The [comparison](../src/anvil/fitted_modal_test.py) takes two CSV files. These short examples demonstrate the format with manufactured data.
+
+~~~csv
+mode,sensor,member,x_mm,y_mm,z_mm,axis,ordinate
+bend,port,Rib,-3,13,1,Z,0.98
+bend,starboard,Rib,3,13,1,Z,1
+bend,mid,Spar,0,6,0,Z,0.34
+~~~
+
+Supply a signed real shape from one isolated mode per test label. Use 3 to 64 distinct calibrated channels with a common scale, identical names and positions for each mode, and positive installed axes. Raw unsynchronized time samples cannot define a mode shape. Relative scaling and a simultaneous reversal of all signs are allowed. Sample enough locations to distinguish torsion and bending.
+
+~~~csv
+mode,time_s,amplitude
+bend,0,1
+bend,0.001,0.882
+bend,0.002,0.779
+bend,0.003,0.687
+~~~
+
+Use consecutive positive maxima relative to the settled offset in one free decay per mode. Supply at least four peaks and keep the same amplitude units throughout each trace. The time fit gives the damped period. The slope of log amplitude per cycle gives the logarithmic decrement and damping ratio, used to recover the undamped frequency. The software rejects a period variation over 10% or a log amplitude deviation over 0.1 from the fitted line. Inspect raw data for missed cycles, beating and clipping.
+
+An assignment maximizes total squared normalized shape agreement without reusing a predicted mode. Inspect alternatives in both directions, signed shape residuals, frequency errors and damping errors separately. A competing MAC within 0.05 or predicted frequency separation below 0.1% triggers review. Resolve closely spaced modes with additional sensors or a separate subspace comparison. Unmatched model modes remain listed. A measured designation is the operator's declaration. Manufactured data always remain a software check.
+
+### Cross-mesh check
+
+On the synthetic C3D10 shear wing with finite faces at 16 divisions and baseline prestress, use all three axes at Rib (−3,13,1), Rib (3,13,1), Spar (0,6,0) and Skin (0,9,3) in mm. Take the first two shapes on level 3, reverse their order and flip the sign of one. Generate eight positive peaks per mode at 2% damping. Against six level 2 predictions both matches exceeded 0.99999 MAC. The frequency differences were 0.0753% and 0.0139% for modes 1 and 2. This checks interpolation and matching across meshes. Physical response and damping still require independent measurements.
+
 ## Match modes at fixed locations
 
 After the [wing series](WING_REFERENCE.md), run this in PowerShell, replacing C3D4 with C3D10 for the second order. Enter probe coordinates in installed mm.

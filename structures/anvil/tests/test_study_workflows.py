@@ -8,11 +8,13 @@ pytest.importorskip("scipy")
 from anvil import valinor_study as store
 from anvil.fitted_worker import execute
 from test_fitted_heat import inputs
+from test_fitted_modal_test import records
 from test_valinor_study import solved
 
 
 @pytest.mark.skipif(os.getenv("ANVIL_QT_TEST") != "1", reason="requires desktop dependencies")
 @pytest.mark.parametrize("key, settings, field", [
+    ("modal_test", records(), "frequency_limit_pct"),
     ("thermal", inputs(steps=3), "step_s"),
     ("environment", inputs(steps=2, curves={}, surfaces=[
         dict(member="A", normal="-X", position_mm=0., ambient_k=290., film_w_m2k=100., emissivity=.8)]),

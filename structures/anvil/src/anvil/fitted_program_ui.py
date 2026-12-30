@@ -34,6 +34,19 @@ def definitions(review):
             "and amplitude scale. Check compliance recovery and repeat with additional modes.",
             [("count", "Modes", 6), ("damping_ratio", "Damping ratio", float),
              ("scale", "Amplitude scale", float), ("frequencies_hz", "Samples [Hz]", [0., 10., 20., 50.])]),
+        "modal_test": ("Compare vibration measurements",
+            "Choose the fixture and prestress used for the test. Import signed real shapes on the same "
+            "channels in installed mm and consecutive positive peaks in seconds. Use decimal damping "
+            "ratios. The mode match uses the modal assurance criterion (MAC). Check ambiguous matches.",
+            [("provenance", "Data origin", ("manufactured", "measured")),
+             ("source", "Record and calibration", str), ("specimen", "Specimen and revision", str),
+             ("fixture", "Supports and loading", str), ("count", "Predicted modes", 6),
+             ("prestress_factor", "Prestress multiplier", float),
+             ("minimum_mac", "Minimum MAC", float),
+             ("frequency_limit_pct", "Frequency error limit [%]", float),
+             ("assumed_damping", "Predicted damping ratio", float),
+             ("damping_limit", "Absolute damping tolerance", float),
+             ("shapes", "Mode shapes", "modal_csv"), ("peaks", "Decay peaks", "modal_csv")]),
         "loaded_sweep": ("Prestressed vibration sweep",
             "Scale baseline stress separately from the oscillating force. Each row gives frequency in Hz, "
             "amplitude multiplier and phase in degrees. Use 0 for unloaded stiffness, 1 for baseline preload.",
@@ -238,9 +251,14 @@ class Studies(Q.QWidget):
                 widget = DataTable(name, spec)
                 widget.changed.connect(self.clear)
                 read = widget.values
-            elif spec == "csv":
+            elif spec in ("csv", "modal_csv"):
                 from .fitted_validation import HEADER
-                widget = Q.QPlainTextEdit(",".join(HEADER)+"\n")
+                if spec == "modal_csv":
+                    from . import fitted_modal_test
+                    header = fitted_modal_test.HEADER if name == "shapes" else fitted_modal_test.PEAKS
+                else:
+                    header = HEADER
+                widget = Q.QPlainTextEdit(",".join(header)+"\n")
                 widget.setMaximumHeight(130)
                 widget.textChanged.connect(self.clear)
                 button = Q.QPushButton("Read instrument CSV…")
