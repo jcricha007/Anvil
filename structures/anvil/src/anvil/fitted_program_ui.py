@@ -15,7 +15,7 @@ def definitions(review):
                   for name, card in review["cards"].items()}
     contacts = {joint["label"]: None for joint in review["connector_settings"]}
     adhesive = [g["label"] for g in review["connector_settings"] if g["kind"] == "adhesive" and g["count"] <= 64]
-    return {
+    choices = {
         "materials": ("FOUNDRY and COREWEAVE substitutions",
             "Apply complete FOUNDRY documents or a retained COREWEAVE zone to C3D4 or straight C3D10 members. "
             "Use one flat member per zone. Confirm installed axes, thickness and area. "
@@ -94,6 +94,11 @@ def definitions(review):
              ("normal_n_m", "Normal [N/m]", float), ("shear_n_m", "Shear [N/m]", float),
              ("increments", "Load increments", 12)]),
     }
+    if review.get("uses_pressure") and not review.get("free_flight"):
+        choices["pressure_balance"] = ("WHISPER load audit",
+            "Replay the retained wall evidence and isolate mechanical and pressure loads. "
+            "Check the marker transfers, signed reactions and nodal displacement sum on this restrained assembly.", [])
+    return choices
 
 
 def add_rows(parent, value):

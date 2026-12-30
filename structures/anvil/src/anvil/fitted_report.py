@@ -6,6 +6,9 @@ import math
 def layers(data):
     result = data["results"]
     kind = data["study"]
+    if kind == "pressure_balance":
+        return {f"Load audit / {key} motion [mm]": result[key]["member_motion_mm"]
+                for key in ("mechanical", "pressure", "combined")}
     if kind == "thermal":
         members = result["final_members"]
         return {f"Thermal / final {title}": {n: r[key] for n, r in members.items()}
