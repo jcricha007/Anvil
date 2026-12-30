@@ -1,6 +1,6 @@
 # ANVIL native workbench for VALINOR
 
-Use this guide to exercise ANVIL's side of a live session. The [project browser](README.md) works independently with closed files. A VALINOR build that accepts only demo apps cannot install or launch ANVIL. The host still needs a signed catalog entry, a document route and a client for the native editor protocol below.
+The VALINOR engineering build supports ANVIL. Select an ANVIL model in a project and use **Show workbench** to edit it. This guide exercises the native editor separately from the host's signed installer. The [project browser](README.md) works independently with closed files. Older demo-only hosts cannot install or launch ANVIL.
 
 ## Stage a development build
 

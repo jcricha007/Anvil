@@ -60,7 +60,7 @@ The optional `AnvilBridge.exe --hosted` worker uses VALINOR's v1 framed protocol
 
 The [local view](view/index.html) presents the saved input counts, model digest and original review text. Counts are explicit records in the model. For example, load cases count entries of a structural project and a mesh recipe can have zero saved elements. No links, CAD files, external programs or analysis results are opened. Bind the selected model digest to the review before display. Full model bytes stay in the project library.
 
-The host needs a trusted package entry and a route from the selected ANVIL document to this worker before a user can launch the review from a tile. Local verification exercises the real view and protocol separately from installation.
+Use a VALINOR engineering build with ANVIL installed for the project tab and native editor. The local probe exercises the real view and protocol separately from installation. It targets the host view API with startup progress notifications.
 
 ## Native editor
 
@@ -78,4 +78,4 @@ dotnet build tests\valinor-view\ReviewProbe.csproj -c Release -p:ValinorRoot="$h
 
 The optional view probe needs an interactive Windows desktop with the WebView2 runtime. It references the host's own local view, opens a review in wide and narrow windows off screen, checks selection, scrolling and recovery, and disposes its temporary browser profile. Unbuilt optional probes are reported as skips. Keep build outputs local.
 
-On VALINOR builds that do not recognize ANVIL, **Files** preserves and exports these documents. This bridge does not register an application or grant installation rights.
+On earlier VALINOR builds that do not recognize ANVIL, **Files** preserves and exports these documents. Staging alone does not register an application.

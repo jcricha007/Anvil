@@ -1,0 +1,95 @@
+# ANVIL build plan
+
+Updated 30 December 2026 · ANVIL 0.40.0 · [Capability audit and dependency map](CAPABILITY_AUDIT_2026-12-30.md)
+
+**Next decision — can we trust the predicted load path from the wing skin through the joints to the restraints?** Start with a repeatable mechanical load on a representative wing root. Use the same assembly and measurement locations when pressure becomes available. Keep a mechanical reference case alongside every aerodynamic case.
+
+The [installed studies through Y](INSTALLED_ENGINEERING.md) already cover local refinement, combined loads, modes, buckling, material substitutions, screening, reporting and sensor comparisons. VALINOR provides the launch and project workflow. The next work is to make the structural results reproducible and establish where they agree with independent evidence.
+
+## Work order
+
+| Phase | Deliverable | WHISPER dependency | Start condition |
+| --- | --- | --- | --- |
+| Z | Reproducible wing-root case and result identity | **None** | Start now with a small, redistributable structural kit |
+| AA | Resolve two competing stress peaks | **None** | Z baseline and fixed measurement sites |
+| AB | Calibrate joints and correlate a physical fixture | **None** | Start specimen design now. Measurement acceptance needs physical data. |
+| AC | Carry an installed study across VALINOR sessions | **None** | Develop alongside AA against Z |
+| AD | Consistent material, mass and load cases across studies | **None** | Z. Use AB data for hardware claims. |
+| AE | Qualify pressure replay on the installed assembly | **Reader and retained evidence** | Start with manufactured inputs in parallel. Repeat on the reviewed AA model. |
+| AF | Compare the design across flight conditions | **New or independently accepted CFD results** | Reviewed structure, accepted AE transfer and compatible flight data |
+| AG | Decide whether deformation feedback matters | **Live WHISPER and paired solvers** | A specific question left unanswered by the one-way analysis |
+
+Z through AD can proceed while CFD validation continues. AE has two parts. Testing the transfer mathematics can start immediately. Accepting a flight load requires evidence from the producer. Run the project browser, structural benchmarks and mechanical studies in an environment with no WHISPER package as a permanent regression check.
+
+## First three pull requests
+
+### Z1 · Establish the baseline
+
+- Add a small HELIX-compatible kit or a deterministic generator with a skin, spar, rib, root attachment and explicit load footprint. Give every part, joint, material and fixture a stable identity. Use synthetic inputs suitable for this repository. Keep user projects and hardware data local.
+- Exercise a restrained unit shear case and a separate applied couple. Define the sign convention, reference point and units. For each case publish the expected support reactions and moments from a hand calculation. Add a negative control that breaks the only connection to the support.
+- Store the input and mesh digests, material revisions, solution identity, element order, load resultants, member forces, strain energy and probe locations. Reuse [installed study replay](../src/anvil/fitted_study.py) and [numerical verification](../src/anvil/fitted_verification.py).
+
+**Pass when** both loads balance about the same origin, the independent reactions agree within predeclared tolerances and a fresh process reproduces the records. A disconnected path, swapped axes, stale kit or changed material must be detected. Run from a clean ANVIL environment without WHISPER, HELIX or SKYFALL installed.
+
+### Z2 · Measure both sites
+
+- On the same inputs, pin separate regions at the adhesive edge and spar seat. Record the member, physical coordinates, local frame, through-wall path and a fixed displacement probe. Track each region even if the global maximum moves.
+- Run at least three local resolutions for C3D4 and straight-sided C3D10. Hold the load and physical footprint fixed. Record actual cells through thickness, mesh quality, displacement, sampled volume, RMS, volume-weighted P95, peak magnitude and peak coordinates. Compare the two successive changes independently.
+- Reuse [local diagnostics](../src/anvil/fitted_adaptive.py). For this numerical benchmark, start with a proposed 5% change limit on each measured quantity across both steps. Flag a peak shift above one previous local median edge, fewer than 20 cells, poor quality or lack of increasing resolution. Use absolute tolerances for near-zero responses, chosen before running.
+
+**Pass when** the report classifies both sites and explains every warning. An unresolved or singular peak stays under review even if the displacement converges. A test that deliberately moves the peak must fail the stability check. The 5% target is a proposed software study criterion. Physical tolerances require independent justification.
+
+### AA · Separate discretization from connection assumptions
+
+- Vary bond sampling on a fixed mesh at fixed total stiffness. Then vary measured footprint, seat placement, through-wall resolution and support compliance one at a time. Identify which change moves the peak or changes the governing member.
+- Compare force splits across the skin, spar and fasteners and deformation at the fixed sites. Cross-check a small, physically restrained case in [CalculiX](../src/anvil/fitted_crosscheck.py) where the connection formulation is supported. Record unsupported floating-pin or moving-mount comparisons explicitly.
+- If the sharp edge remains singular, preserve its raw peak and document a physically motivated stress measure at a fixed distance or over a fixed area. Require independent justification before using that measure for strength.
+
+**Pass when** each reported quantity has a convergence disposition and the dominant modeling uncertainty is identified. Hold any affected margin open until the joint geometry, mesh and physical evidence support it.
+
+## Parallel engineering work
+
+### AB · Joint and fixture measurements
+
+Use the existing [coupon comparison](HELIX_INSTALLED_ASSEMBLY.md#joint-stiffness-comparison-n) and [sensor comparison](../src/anvil/fitted_validation.py). Choose one bonded and one mechanically fastened specimen. Record dimensions, layup, preload, material lot, temperature, fixture stiffness, load direction and instrument uncertainty. Separate fit specimens from check specimens. Freeze the fit before opening the checks.
+
+Compare signed force versus travel, slip onset, displacement at both sites and root rotation. Publish residuals and the tested range. Test extrapolation, duplicate sensors, wrong axes and mismatched revisions. Keep manufactured readings in regression tests only. If measurements are missing, retain a sensitivity interval and mark the corresponding result **uncorrelated**.
+
+### AC · Save the complete installed study
+
+The live editor currently exchanges native solid or load-case inputs. The installed assembly has its own preview and solution directory. Add a versioned installed-study manifest that references the kit, baseline, editable setup, mesh, reviewed solution, studies, material cards, load sources and reports by digest. Use individual project attachments for large data. Avoid putting a solver directory in one JSON document.
+
+Test a fresh VALINOR process with the original working folder moved away. Recover the exact selected study and probe locations, or identify the missing attachment and disable dependent results. Test an older revision, a canceled update, a lost connection and an edited joint. Preserve unrelated documents. A host-side registration change belongs in the host repository.
+
+### AD · Reuse one material and load definition
+
+1. Start with restrained gravity, applied forces, equipment loads, acceleration and mount events. Add a separate free-flight inertia-relief check. Balance all six components and preserve the applied and balancing loads separately.
+2. Bind the material ID, revision, density, elastic constants, units, axes and applicable evidence to each member. Rebuild the baseline when material or mass changes. Extend installed substitutions beyond C3D4 only after comparing the isotropic limit and a known laminate coupon.
+3. For the same baseline, compare static deflection, frequencies, participating mass and elastic buckling across meshes. Track mode shapes when their order changes. Use an independent fixture or modal test for physical comparison.
+4. Keep signed ply limits, allowable provenance and measured S–N ranges with each screening result. Refuse extrapolation or mismatched revisions. Report missing data and per-case governing locations instead of creating a combined state from unrelated extrema.
+
+**Pass when** editing a mass, joint or material invalidates every affected result and no unrelated result. Report solver agreement, mesh sensitivity and specimen agreement separately.
+
+## Pressure and coupling
+
+### AE · Test transfer before requesting more CFD
+
+- First exercise uniform pressure, an analytic pressure gradient and a manufactured wall on matching and nonmatching meshes. Test opposing pressure, reversed normals, incorrect units, gaps, overlapping markers and incomplete coverage. Check all force and moment components and virtual work about a recorded origin.
+- Then use a pinned WHISPER export and the matching reader. Verify the producer's release checks, source identity, marker coverage, structural targets and projection distances. Reject stale, partial or mixed-flight evidence. Compare the pressure-only and mechanical-only cases with their linear superposition on the same supported baseline.
+- In VALINOR, test the current solid pressure dialog and the installed-assembly evidence picker separately. Add an explicit handoff to the installed study if it is missing. Reopen from a captured bundle with the original CFD job offline. Test source replacement after preview.
+
+**Pass when** both routes either reproduce the intended result or give a specific reason to stop. A coefficient summary alone cannot supply a wall pressure field. Preserve the original mechanical case.
+
+### AF · Accept a flight envelope
+
+Bind each result to the matching HELIX exterior, flow condition, axes, reference pressure and structural configuration. Begin with one reviewed condition. Vary the structural mesh at fixed flow, then vary the CFD mesh and domain at fixed structure. Investigate lateral force sign, symmetry, wall force and moment closure and sensitivity of both root sites. Apply absolute checks near zero. Document the pressure-only contribution separately from other aerodynamic loads.
+
+Expand the campaign only after the reference condition passes the agreed checks. Preserve the governing case per quantity and location. Require separate verified evidence for each solver route. A new run is needed only when suitable retained results are unavailable or the design or condition changes.
+
+### AG · Decide on two-way coupling
+
+Compare predicted deflection with the geometry and flow sensitivity of the design. If feedback could change the engineering decision, reproduce the [single-window preCICE benchmark](WHISPER_TWO_WAY_COUPLING.md) on Linux and the [general quasi-static fixture](general-fsi.md) on a supported native stack. Verify rollback, failed convergence, cancellation, replay, load balance and displacement residuals. Compare one-way and coupled solutions on a tractable case before attempting representative geometry. Treat transient aeroelasticity, flutter and progressive damage as separate future validation programs.
+
+## Delivery rule
+
+Each pull request should include a reproducible input or generator, one positive result, a rejection case, the environment used and the remaining limits. Keep evidence for mechanics, transfer, solver execution and physical correlation distinct. Update this plan as each gate closes. The [older build pathway](BUILD_PATHWAY.md) and [October roadmap](ROADMAP_2026-10-28.md) remain historical references.

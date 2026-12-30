@@ -1,5 +1,7 @@
 # ANVIL capability and validation status
 
+**30 December update** — See the [standalone capability audit](CAPABILITY_AUDIT_2026-12-30.md) and [build plan](BUILD_PLAN.md). The following December 9 index preserves the SKYFALL-era evidence.
+
 Updated December 9, 2026, including the advanced-analysis PR stack. This index describes
 the current workflows and their tested boundaries. The
 [December 8 review](REVIEW_2026-12-08.md) remains a historical record of the defects

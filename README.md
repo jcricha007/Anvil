@@ -2,6 +2,8 @@
 
 ANVIL is a standalone finite element analysis workbench. Use the 3D desktop to inspect CAD, generate a structural mesh, assign materials and loads, and review results. The classic desktop handles 2D studies. Both desktops and the command line use the same Python package.
 
+See the [current build plan](structures/anvil/docs/BUILD_PLAN.md) and [capability audit](structures/anvil/docs/CAPABILITY_AUDIT_2026-12-30.md) for the structural priorities, test evidence and WHISPER dependencies.
+
 ## Start on Windows
 
 Use 64-bit CPython 3.12 with Tk. Open PowerShell in the repository root and create an environment for this checkout.
@@ -40,7 +42,7 @@ For [VALINOR project exchange](integration/valinor/README.md), open **Exchange â
 
 Use `--valinor preview` with a native model for a headless check without a host installation.
 
-Developers can also [stage and test the native VALINOR workbench](integration/valinor/WORKBENCH.md). This exercises a separate editor process with save acknowledgements and offline recovery. A signed catalog entry and a host route for ANVIL are still required for a launch from VALINOR.
+The engineering build of VALINOR can open ANVIL from a project. Its tab shows a review and **Show workbench** brings the native editor forward. Live editing covers static solids, modal and linear buckling models, nonlinear static solids and structural load-case projects. Other supported inputs can be extracted. Developers can [stage and test the native workbench](integration/valinor/WORKBENCH.md) separately.
 
 Independent CAD, meshing and structural workflows run without the suite host. External solvers and companion applications have their own installation requirements.
 
@@ -49,7 +51,8 @@ Independent CAD, meshing and structural workflows run without the suite host. Ex
 | Import verified CFD pressure and replay WHISPER runs | Install the matching [WHISPER](https://github.com/jcricha007/Whisper) package and its `software/owned-process` package in the ANVIL environment. Keep the original pressure evidence available. |
 | Import fitted airframe structures | Provide the HELIX structural STEP and matching component kit. See [installed assembly](structures/anvil/docs/HELIX_INSTALLED_ASSEMBLY.md). |
 | Read COREWEAVE studies | Install a compatible `oxcart_coreweave` package. Some joint review actions also require SKYFALL. |
-| Use hosted project saves, shared material cards or reactive updates | These workflows require the SKYFALL host. Standalone files and exports remain available directly. |
+| Save a live model in VALINOR | Use a compatible engineering package. An installed-assembly study has a separate directory for the kit, preview and results. Retain that directory with the project. |
+| Use legacy material and design links | Some controls still import SKYFALL compatibility modules. Check the receiving workflow before assuming a material or pressure assignment has transferred. |
 
 For pressure exchange with a sibling WHISPER checkout, install its base package and process manager as shown below. Keep the WHISPER desktop in its own environment because its viewer pins different PyVista and VTK versions.
 
