@@ -57,6 +57,8 @@ Z through AD can proceed while CFD validation continues. AE has two parts. Testi
 
 ### AB · Joint and fixture measurements
 
+**Software available.** [Freeze a signed fit and check an independent specimen](FIXTURE_CORRELATION.md). Physical calibration and correlation remain open until actual measurements are supplied.
+
 Use the existing [coupon comparison](HELIX_INSTALLED_ASSEMBLY.md#joint-stiffness-comparison-n) and [sensor comparison](../src/anvil/fitted_validation.py). Choose one bonded and one mechanically fastened specimen. Record dimensions, layup, preload, material lot, temperature, fixture stiffness, load direction and instrument uncertainty. Separate fit specimens from check specimens. Freeze the fit before opening the checks.
 
 Compare signed force versus travel, slip onset, displacement at both sites and root rotation. Publish residuals and the tested range. Test extrapolation, duplicate sensors, wrong axes and mismatched revisions. Keep manufactured readings in regression tests only. If measurements are missing, retain a sensitivity interval and mark the corresponding result **uncorrelated**.
