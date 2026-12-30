@@ -90,6 +90,8 @@ Test a fresh VALINOR process with the original working folder moved away. Recove
 
 ### AE · Test transfer before requesting more CFD
 
+**Manufactured checks available.** [Linked source selection and pressure audit](INSTALLED_PRESSURE.md) cover both element orders, both differential signs and offline project replay. Repeat with reviewed aircraft geometry and accepted CFD evidence.
+
 - First exercise uniform pressure, an analytic pressure gradient and a manufactured wall on matching and nonmatching meshes. Test opposing pressure, reversed normals, incorrect units, gaps, overlapping markers and incomplete coverage. Check all force and moment components and virtual work about a recorded origin.
 - Then use a pinned WHISPER export and the matching reader. Verify the producer's release checks, source identity, marker coverage, structural targets and projection distances. Reject stale, partial or mixed-flight evidence. Compare the pressure-only and mechanical-only cases with their linear superposition on the same supported baseline.
 - In VALINOR, test the current solid pressure dialog and the installed-assembly evidence picker separately. Add an explicit handoff to the installed study if it is missing. Reopen from a captured bundle with the original CFD job offline. Test source replacement after preview.

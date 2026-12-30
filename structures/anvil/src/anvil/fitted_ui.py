@@ -126,7 +126,7 @@ class InstalledDialog(Q.QDialog):
         flight.addRow(self.pressure)
         flight.addRow(label("Use a verified bundle, completed SI Euler capsule or retained run. "
                             "Enter the primary marker first. Additional markers must belong to this flight."))
-        flight.addRow(self.button("Use current SKYFALL flight", self.use_current))
+        flight.addRow(self.button("Use linked WHISPER flight", self.use_current))
         self.pressure_note = label("", "readout")
         flight.addRow(self.pressure_note)
         flight.addRow(self.button("Choose WHISPER source...", self.choose_pressure))
@@ -544,7 +544,8 @@ class InstalledDialog(Q.QDialog):
             if self.inherited is None:
                 raise ValueError("Open the active HELIX assembly to link a flight. For a separate kit, choose evidence manually.")
             self.inherited.check(self.parent().value("step"))
-            source = self.parent()._skyfall_design_bridge._pressure_candidate()
+            from .fitted_bridge import current_pressure
+            source = current_pressure(self.parent(), self.inherited)
             self.fields["source"].setText(source["evidence"])
             self.linked_pressure = deepcopy(source)
             self.pressure.setChecked(True)
@@ -783,7 +784,8 @@ class InstalledDialog(Q.QDialog):
             try:
                 self.inherited.check(self.parent().value("step"))
                 if self.pressure.isChecked() and self.linked_pressure is not None:
-                    if self.parent()._skyfall_design_bridge._pressure_candidate() != self.linked_pressure:
+                    from .fitted_bridge import current_pressure
+                    if current_pressure(self.parent(), self.inherited) != self.linked_pressure:
                         raise ValueError("The linked WHISPER run changed. Select the current flight again.")
             except (OSError, ValueError, AttributeError) as exc:
                 self.invalidate()
@@ -939,6 +941,7 @@ class InstalledDialog(Q.QDialog):
         review["connector_settings"] = audit["connectors"]
         review["event_labels"] = [f"{i} {e.kind} / {e.part}" for i, e in enumerate(case.events, 1)]
         review["uses_pressure"] = bool(case.flight)
+        review["free_flight"] = bool(case.free_flight)
         review.update(member_loads=loads, cards=audit["cards"], joints=audit["connectors"],
                       paths=audit.get("load_paths"))
 

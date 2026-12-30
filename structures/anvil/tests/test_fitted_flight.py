@@ -91,7 +91,8 @@ def test_uncovered_target_refused(tmp_path, monkeypatch):
         flight.combined(tmp_path, cfg, x, t, bodies, np.zeros_like(x))
 
 @pytest.mark.parametrize("equipment_kg", [0., .015])
-def test_retained_flight_preview_solve_and_replay(tmp_path, monkeypatch, equipment_kg):
+@pytest.mark.parametrize("order", ["C3D4", "C3D10"])
+def test_retained_flight_preview_solve_and_replay(tmp_path, monkeypatch, equipment_kg, order):
     """Exercise the actual WHISPER receipt and pressure reader with a manufactured field."""
     import json
     pytest.importorskip("whisper.pressure_exchange")
@@ -111,7 +112,7 @@ def test_retained_flight_preview_solve_and_replay(tmp_path, monkeypatch, equipme
     if point:
         mount = dict(part="B", centre_mm=[0, 0, 0], radius_mm=11.)
         settings["equipment"] = dict(mounts={"Other installed mass": mount})
-    settings.update(supports=[dict(part="A")], frame=[1., 0., 2.],
+    settings.update(supports=[dict(part="A")], frame=[1., 0., 2.], element_type=order,
                     flight=dict(markers=["interface"], reference_pa=100325., targets=["B"]))
     monkeypatch.setattr(study, "generate", mesh)
     path, pin = study.prepare(kit, settings, tmp_path/"studies", pressure_source=run)
@@ -129,6 +130,15 @@ def test_retained_flight_preview_solve_and_replay(tmp_path, monkeypatch, equipme
     mass = 1200.*2.*1.e-6/6.+equipment_kg
     assert value["report"]["reaction"]["force_n"] == pytest.approx([mass, 0., .05+mass*11.80665])
     assert study.study(path)["report"] == value["report"]
+    from anvil.fitted_pressure_review import run as audit_loads
+    from anvil.fitted_report import layers
+    review = audit_loads(value, {}, lambda _: None)
+    assert review["pressure"]["reaction"]["force_n"] == pytest.approx([0., 0., .05], abs=1.e-10)
+    assert review["mechanical"]["reaction"]["force_n"] == pytest.approx([mass, 0., mass*11.80665], abs=1.e-10)
+    assert max(review["relative_errors"].values()) < 1.e-8
+    assert len(layers(dict(study="pressure_balance", results=review))) == 3
+    with pytest.raises(ValueError, match="superposition"):
+        audit_loads(dict(value, u=-value["u"]), {}, lambda _: None)
     from anvil.fitted_sensitivity import pressure_trial
     with pytest.raises(ValueError, match="different pressure"):
         pressure_trial(value, run)

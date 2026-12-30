@@ -16,6 +16,16 @@ from .solid_scene import surface_grid
 
 
 class PressureStudyDialog(Q.QDialog):
+    @property
+    def pressure_source(self):
+        return self._pressure_source
+
+    @pressure_source.setter
+    def pressure_source(self, value):
+        from .fitted_bridge import remember
+        self._pressure_source = value
+        self.installed_pressure_link = remember(self.parent(), value)
+
     def __init__(self, parent):
         super().__init__(parent)
         self.setWindowTitle('WHISPER to ANVIL | Pressure load case')

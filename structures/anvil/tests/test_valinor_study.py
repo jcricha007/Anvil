@@ -105,8 +105,14 @@ def test_pressure_attachment_offline(tmp_path, solved, monkeypatch):
     path, pin = fs.prepare(tmp_path/"second-kit", settings, tmp_path/"second", pressure_source=run)
     before = fs.study(path, solve_pin=pin)
     project = tmp_path/"pressure.valinor"
-    record = store.save(path, project)
+    def review(directory):
+        baseline = execute(dict(mode="review", directory=str(directory)), print)
+        return execute(dict(**baseline, mode="program", study="pressure_balance", inputs={}), print)["program"]
+    audit = review(path)
+    record = store.save(path, project, selected=audit)
     run.rename(tmp_path/"offline")
     path.rename(tmp_path/"moved")
-    store.restore(project, tmp_path/"fresh", record["document"], record["snapshot"])
+    restored = store.restore(project, tmp_path/"fresh", record["document"], record["snapshot"])
+    assert restored["selected"]["sha256"] == audit["sha256"]
+    assert review(tmp_path/"fresh")["sha256"] == audit["sha256"]
     assert fs.study(tmp_path/"fresh")["report"] == before["report"]
