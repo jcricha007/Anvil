@@ -196,7 +196,9 @@ def transfer(packet, x, t, bodies, *, targets=(), gap=.0005, cosine=.5, origin=(
                 force += delta.T@f[offset]
                 base[offset] += delta@probe
             if collect is not None:
-                collect(p[mask], normals[mask], pa[mask], da[mask], faces, w, offset, delta)
+                sites_per_face = len(p)//len(q)
+                slots = begin*sites_per_face+np.flatnonzero(mask)
+                collect(p[mask], normals[mask], pa[mask], da[mask], faces, w, offset, delta, slots)
             work += float((base*f).sum())
     mapped = wrench(x, force, origin)
     errors = dict(force=float(np.linalg.norm(np.subtract(reference["force_n"], mapped["force_n"]))/scale),

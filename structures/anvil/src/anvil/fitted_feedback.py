@@ -19,7 +19,7 @@ class Trial(Record):
     max_iterations: int = Field(strict=True, ge=2, le=50)
 
 
-def interface(view):
+def interface(view, *, include_wall=False):
     data = view["preview"]["data"]
     setup = Setup.model_validate(data["setup"])
     cfg = setup.flight
@@ -34,7 +34,7 @@ def interface(view):
         raise ValueError("Use a smaller feedback study with at most 150,000 wall integration sites.")
     chunks = []
 
-    def collect(points, directions, pressure, area, faces, weights, offset, delta):
+    def collect(points, directions, pressure, area, faces, weights, offset, delta, slots):
         H = sparse.csr_matrix((weights.ravel(), faces.ravel(), np.arange(0, weights.size+1, weights.shape[1])),
                               shape=(len(faces), len(x)))
         if delta is not None:
@@ -42,7 +42,7 @@ def interface(view):
             lift = sparse.csr_matrix((np.ones(len(rows)), (rows, np.arange(len(rows)))),
                                      shape=(len(faces), len(rows)))
             H += lift@delta
-        chunks.append((H, points, directions, pressure, area))
+        chunks.append((H, points, directions, pressure, area, slots))
 
     loads, audit = transfer(packet, x, t, data["bodies"], targets=cfg.targets, gap=cfg.max_gap_mm*.001,
                             cosine=cfg.minimum_cosine, origin=setup.origin_m, collect=collect)
@@ -53,16 +53,32 @@ def interface(view):
             not np.allclose(H@np.ones(len(x)), 1., atol=1.e-10, rtol=0.) or
             not np.allclose(H.T@reference, loads, atol=1.e-11, rtol=1.e-9)):
         raise ValueError("Forward and return wall maps disagree.")
-    return dict(H=H, points=points, normals=normals, pressure=pressure, area=area, loads=loads,
+    wall = dict(H=H, points=points, normals=normals, pressure=pressure, area=area, loads=loads,
                 packet_sha256=pin, audit=audit, origin=setup.origin_m, reference_pa=cfg.reference_pa)
+    if include_wall:
+        from .solids import TRI_Q
+        rule = np.asarray([p for p, w in TRI_Q]) if t.shape[1] == 10 else np.eye(3)/2+1/6
+        face, row = np.divmod(np.concatenate([chunk[5] for chunk in chunks]), len(rule))
+        vertices = np.asarray(packet["triangles"])[face]
+        P = sparse.csr_matrix((rule[row].ravel(), vertices.ravel(), np.arange(0, vertices.size+1, 3)),
+                              shape=(len(face), len(packet["points_m"])))
+        gauge = np.asarray(packet["absolute_pressure_pa"])-cfg.reference_pa
+        if (not np.allclose(P@packet["points_m"], points, rtol=0., atol=1.e-10)
+                or not np.allclose(P@gauge, pressure, rtol=1.e-10, atol=1.e-9)):
+            raise ValueError("Wall quadrature point identity changed.")
+        wall.update(P=P, packet=packet)
+    return wall
 
 
 def window(view, settings, length_m, evaluate, restore, *, checkpoint=lambda: None, progress=print):
     """Evaluate receives reference XYZ m, normal, motion m, original gauge Pa and trial ID.
     The caller restores its fluid checkpoint before each trial and on exit.
     """
+    return _window(view, interface(view), settings, length_m, evaluate, restore, checkpoint, progress)
+
+
+def _window(view, wall, settings, length_m, evaluate, restore, checkpoint, progress):
     cfg = GeneralFSISettings.model_validate(settings)
-    wall = interface(view)
     H = wall["H"]
     if cfg.region != wall["audit"]["marker"]:
         raise ValueError("The participant region differs from the retained wall.")
@@ -115,7 +131,7 @@ def window(view, settings, length_m, evaluate, restore, *, checkpoint=lambda: No
     finally:
         restore()
     displacement = np.asarray(final["displacement_out_m"])
-    return dict(packet_sha256=wall["packet_sha256"], history=history, origin_m=origin,
+    return dict(packet_sha256=wall["packet_sha256"], history=history, origin_m=list(origin),
                 motion_mm=history[-1]["max_member_mm"], sites=len(xyz),
                 one_way_peak_mm=float(np.linalg.norm(original, axis=1).max()*1000),
                 returned_peak_mm=float(np.linalg.norm(displacement, axis=1).max()*1000),

@@ -77,6 +77,8 @@ The [closed-wall regression](../tests/test_fitted_pair.py) exercises a linear pr
 
 ## Screen deformation feedback
 
+For actual solver responses use the [installed wall exchange](WALL_EXCHANGE.md). It accepts checked response bundles or runs a Windows SU2 participant. Use the sensitivity study below to assess which cases warrant that work.
+
 From a solved assembly with one retained wall, open **Studies → Wall feedback sensitivity**. Supply a positive reference length in mm and a trial pressure slope in Pa/m. Start with zero slope to reproduce the original response. A positive slope adds gauge pressure where the wall moves outward. Compare justified positive and negative bounds, keeping displacement within 0.1% of the reference length. Use relaxation above zero and at most one, with 2 to 50 trials. A failed convergence, pressure or motion check stops the study.
 
 The [participant interface](../src/anvil/fitted_feedback.py) uses the original quadrature coordinates, normals, and area weights. Loads are minus gauge pressure times area along the normal. The return map uses the same interpolation, including offsets, as the transpose load map. Each trial checks force, moment, work and structural residual. The first trial must reproduce the retained field and motion. Inspect the one-way and final peaks, maximum pointwise change and iteration history. The built-in model uses an assumed slope and records **live_cfd = false**.

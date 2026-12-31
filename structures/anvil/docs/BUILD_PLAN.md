@@ -2,7 +2,18 @@
 
 Updated 30 December 2026 · ANVIL 0.40.0 · [Capability audit and dependency map](CAPABILITY_AUDIT_2026-12-30.md)
 
-**Local strength stays open.** With [finite transfer faces](FACE_TRANSFER.md), the last C3D10 shear refinement changed the adhesive peak by 2.90% and the spar-seat peak by 23.73%. The previous seat result changed by 29.18%. Doubling seat integration changed the new peak by only 0.034%. Obtain measured seat and bore geometry, washer clearance, joint stiffness and the bond footprint. Repeat both loads and compare measured strains before sizing from either site.
+## Four engineering gates
+
+The checks below use synthetic structures and manufactured pressure or instrument records. Keep each gate open until its independent evidence has been reviewed. The first three can proceed without WHISPER.
+
+| Gate | Latest result | Evidence needed to close |
+| --- | --- | --- |
+| 1. [Fastener and adhesive](FACE_TRANSFER.md) | A drilled STEP root and a floating pin give 5.06% shear and 4.69% couple changes in peak stress on the last quadratic refinement. Both peak locations still move. | Measure the fit, bottom radius, seat, bond footprint, stiffness and applied loads. Repeat both load cases. Check peak location, local convergence and independent strain measurements. |
+| 2. [Vibration](INSTALLED_VIBRATION.md#compare-vibration-measurements) | Twelve simulated channels matched two modes across meshes with MAC above 0.99999 and recovered the imposed 2% damping. | Collect signed mode shapes, channel coordinates, preload and decay measurements on the same restrained specimen. Set the acceptance limits before matching and retain an independent test. |
+| 3. [Thermal](INSTALLED_HEAT.md#run-the-exact-prepared-mesh) | ANVIL and CalculiX reproduced 310 K and 320 K on the film slab. Transient and radiation comparisons isolate space, time and nonlinear boundary errors. | Run ElmerSolver 26.2 on the pinned 423-node mesh, retain the native run and recheck every node within 0.001 K. Measure joint conductance separately for the assembly. |
+| 4. [WHISPER](FLIGHT_COMPARISON.md#compare-openfoam-with-su2) | Two manufactured pressure routes agree on +0.0001 N in X. [Displaced wall exchange](WALL_EXCHANGE.md) passes on both element orders. | Lock the aircraft revision, conditions and structural control. Establish fluid mesh and domain independence for each solver. Compare pressure loads and response, then run and replay live two-way equilibrium. |
+
+The earlier undrilled shear reference changed 2.90% at the adhesive peak and 23.73% at the spar seat. Drilling removes the old probe location. Keep the new ligament series separate. Neither series qualifies local strength.
 
 ## Delivery and open evidence
 
@@ -15,7 +26,7 @@ Updated 30 December 2026 · ANVIL 0.40.0 · [Capability audit and dependency map
 | AD | [Common study inputs](SHARED_STUDIES.md), [loaded vibration and pulses](INSTALLED_VIBRATION.md) and [surface heat transfer](INSTALLED_HEAT.md) | None for mechanical and thermal baselines | Measure modes and damping, run the Elmer comparison and source joint conductance |
 | AE | [History checks and load separation](INSTALLED_PRESSURE.md) for manufactured OpenFOAM and SU2 walls | Reader and retained evidence | Validate the two solver routes independently on a reviewed aircraft |
 | AF | [Isolated mesh and condition comparisons](FLIGHT_COMPARISON.md) | Retained packets per condition | Establish convergence and domain independence before accepting an envelope |
-| AG | [Wall displacement return and slope sensitivity](FLIGHT_COMPARISON.md#screen-deformation-feedback) | Retained wall for sensitivity, live participant for CFD | Repeat the paired-solver benchmark and quantify the effect on the design |
+| AG | [Slope sensitivity](FLIGHT_COMPARISON.md#screen-deformation-feedback) and [wall exchange with replay](WALL_EXCHANGE.md) | WHISPER reader for replay and a live participant for new CFD | Repeat the paired-solver benchmark and quantify the effect on the design |
 
 The [installed studies](INSTALLED_ENGINEERING.md) share a reviewed baseline. A captured CFD job can be offline after capture. A pressure-loaded baseline still needs the matching reader for any study that replays it. Keep a separate purely mechanical case.
 
@@ -30,7 +41,13 @@ python structures/anvil/scripts/Test-InstalledStudies.py --valinor --whisper --f
 
 Repeat after any change to the solver, study inputs, pressure reader or project packaging. Run the [standalone and host checks](../../../README.md#local-checks) separately. The engineering test package runs locally. Distribution to an installed host and physical correlation are separate checks.
 
-### Original Z–AD verification at 4e7d11a
+### Engineering gate verification
+
+On Windows with Python 3.12, Gmsh 4.15.2 and CalculiX 2.23, the targeted checks recorded 318 distinct passes, including all 126 standalone and VALINOR tests. Four fresh Elmer tests and seven general fluid-structure tests were skipped for missing solver evidence. The staged VALINOR package matched the source of all 379 ANVIL Python modules. The study commands completed all 93 standalone checks and all 223 checks with WHISPER, VALINOR and FOUNDRY enabled. These groups overlap.
+
+The Windows participant test exercises WHISPER package preparation and checks the prepared mesh and configuration against an independent manufactured record. The native deformation and flow calls are substituted. A passing replay cannot establish that an aircraft response is accurate.
+
+### Original Z-AD verification at 4e7d11a
 
 | Targeted checks | Passed | Skipped |
 | --- | ---: | --- |

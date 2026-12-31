@@ -12,7 +12,8 @@ PACK = ROOT/"structures"/"anvil"
 
 
 def selection(args):
-    modules = ["wing_reference", "wing_series", "fitted_correlation", "fitted_handoff",
+    modules = ["wing_reference", "wing_series", "wing_bore", "fitted_correlation", "fitted_handoff",
+               "fitted_modal_test", "thermal_reference",
                "fitted_faces", "fitted_heat", "fitted_vibration", "fitted_dynamics",
                "fitted_environment::test_film_analytic", "fitted_environment::test_radiation_balance_and_derivative",
                "fitted_environment::test_integrated_capacity_and_expansion",
@@ -32,7 +33,9 @@ def selection(args):
     if args.whisper:
         modules += ["pressure_exchange", "su2_pressure_scaling", "pressure_workflow", "whisper_exchange",
                     "fitted_bridge", "fitted_flight", "wing_pressure", "whisper_guard",
-                    "fitted_feedback", "fitted_flights", "pressure_campaign_runs"]
+                    "fitted_feedback", "fitted_flights", "fitted_pair", "fitted_exchange", "pressure_campaign_runs"]
+        if os.name == "nt":
+            modules.append("fitted_native_exchange")
     if args.valinor:
         modules += ["study_workflows"]
         if args.whisper:
