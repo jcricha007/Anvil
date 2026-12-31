@@ -1,9 +1,25 @@
 """Short native execution paths with bounded, preserved archive diagnostics."""
 
 import os, shutil, tempfile
+from time import sleep
 from contextlib import contextmanager
 from pathlib import Path
 from .models import CaseError, SolveError
+
+
+def _retry_locked_removal(operation, path, error):
+    """Retry only the failed unlink or rmdir after a short Windows sharing conflict."""
+    if operation not in (os.unlink, os.remove, os.rmdir) or getattr(error, "winerror", None) not in (32, 33):
+        raise error
+    for delay in (.05, .15, .4):
+        sleep(delay)
+        try:
+            return operation(path)
+        except FileNotFoundError:
+            return
+        except OSError as exc:
+            if getattr(exc, "winerror", None) not in (32, 33) or delay == .4:
+                raise
 
 
 @contextmanager
@@ -39,8 +55,12 @@ def native_workspace(
     work = Path(tempfile.mkdtemp(prefix="job-", dir=root))
     report["native_work_directory"] = str(work)
     report["native_work_policy"] = "isolated_short_path"
+    job_error = None
     try:
         yield work
+    except BaseException as exc:
+        job_error = exc
+        raise
     finally:
         # Only this job's regular, bounded native files are copied. Never clean
         # an external directory or erase the last diagnostics after a copy error.
@@ -77,4 +97,11 @@ def native_workspace(
             report["retained_native_work_directory"] = str(work)
             raise
         else:
-            shutil.rmtree(work)
+            try:
+                shutil.rmtree(work, onexc=_retry_locked_removal)
+            except OSError as exc:
+                report["retained_native_work_directory"] = str(work)
+                if job_error is None:
+                    raise
+                # The archive is complete. Preserve the solver's original failure.
+                job_error.add_note(f"Native cleanup incomplete at {work}: {exc}")

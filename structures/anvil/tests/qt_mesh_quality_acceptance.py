@@ -23,9 +23,13 @@ def check(output):
     window.timer.stop()
     errors = []
     window.error = lambda e: errors.append(str(e))
+    # Local face refinement applies to a generated box. Startup selects Vulcan STEP.
+    window.inputs["shape"].setCurrentText("box")
     window.inputs["refine_region"].setCurrentText("xmax")
     with patch.object(window, "start_job") as launch:
         window.generate()
+        assert not errors, errors
+        launch.assert_called_once()
         action, r = launch.call_args.args
         assert (
             action == "mesh"

@@ -5,6 +5,7 @@ import os
 import queue
 import sys
 import threading
+import time
 from pathlib import Path
 import numpy as np
 import pytest
@@ -196,19 +197,34 @@ def test_notebook_cancellation_joins_process_and_retains_logs(tmp_path, monkeypa
     original = mystran_native._execute
     binary = Path(sys.executable).resolve()
     cancel = threading.Event()
-    timer = threading.Timer(0.3, cancel.set)
+    ready = tmp_path / "notebook-ready"
+
+    def cancel_after_start():
+        # Cold Python startup can exceed 300 ms. Wait for the child's flushed
+        # diagnostic before testing cancellation, even on a busy machine.
+        deadline = time.monotonic() + 10
+        while not ready.is_file() and time.monotonic() < deadline:
+            if cancel.wait(0.02):
+                return
+        cancel.set()
+
+    watcher = threading.Thread(target=cancel_after_start)
 
     def execute(argv, work, timeout, label, **options):
         return original(
             [
                 sys.executable,
                 "-c",
-                "import time; print('notebook started', flush=True); time.sleep(30)",
+                "import pathlib, sys, time\n"
+                "print('notebook started', flush=True)\n"
+                "pathlib.Path(sys.argv[1]).touch()\n"
+                "time.sleep(30)",
+                str(ready),
             ],
             work,
             timeout,
             label,
-            on_start=timer.start,
+            on_start=watcher.start,
             **options
         )
 
@@ -221,9 +237,10 @@ def test_notebook_cancellation_joins_process_and_retains_logs(tmp_path, monkeypa
                 cancel_event=cancel,
             )
     finally:
-        timer.cancel()
-        if timer.ident is not None:
-            timer.join()
+        cancel.set()
+        if watcher.ident is not None:
+            watcher.join()
+    assert ready.is_file()
     assert "notebook started" in (err.value.directory / "ntop.stdout.log").read_text()
     assert not json.loads((err.value.directory / "run.json").read_text())["passed"]
 
