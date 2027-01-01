@@ -9,7 +9,7 @@ using Valinor.Protocol;
 internal static class ReviewProbe
 {
     private const string Owner = "anvil.fea";
-    private const string Release = "0.40.0";
+    private const string Release = "0.41.0";
 
     [STAThread]
     private static int Main(string[] args)

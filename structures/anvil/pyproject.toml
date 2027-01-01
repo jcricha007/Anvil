@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oxcart-anvil"
-version = "0.40.0"
+version = "0.41.0"
 description = "Standalone structural analysis workbench with replaceable solver backends"
 readme = "README.md"
 requires-python = ">=3.12"

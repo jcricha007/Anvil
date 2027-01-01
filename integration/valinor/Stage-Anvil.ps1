@@ -35,7 +35,12 @@ foreach ($file in $files) {
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($copy))
     [IO.File]::Copy($path, $copy, $false)
 }
+$identity = Join-Path $target "structures/anvil/src/anvil/release.py"
+& $exe -I -B $identity $target --seal
+if ($LASTEXITCODE) { throw "Cannot fingerprint staged ANVIL sources." }
 $pin = @{ Path = $exe; Sha256 = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant() }
 [IO.File]::WriteAllText((Join-Path $target 'python.json'), ($pin | ConvertTo-Json -Compress))
 & (Join-Path $target 'AnvilBridge.exe') --probe
 if ($LASTEXITCODE) { throw "ANVIL failed its staged desktop and numerical checks." }
+& $exe -I -B $identity $target
+if ($LASTEXITCODE) { throw "ANVIL changed during the staged probe." }
