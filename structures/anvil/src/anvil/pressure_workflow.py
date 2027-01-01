@@ -23,7 +23,7 @@ def prepare_case(mesh, *, material, support_region=None, existing_supports=(), n
 
 def preview_pressure(source, case, region, output, *, marker, reference_pressure_pa,
                      mapping_options, cancel_event=None, allow_initially_converged=False):
-    from whisper.pressure_exchange import inspect_pressure, export_pressure
+    from .whisper_guard import inspect_pressure, export_pressure
     def checkpoint():
         if cancel_event is not None and cancel_event.is_set():
             raise InterruptedError('CFD load preview canceled.')

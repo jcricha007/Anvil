@@ -99,7 +99,7 @@ def validate_campaign_run_draft(value):
 
 def prepare_pressure_campaign(request, output, *, cancel_event=None, progress=lambda state: None):
     """Capture and map every source before any native structural solve starts."""
-    from whisper.pressure_exchange import export_pressure, inspect_pressure
+    from .whisper_guard import export_pressure, inspect_pressure
     from whisper.models import ConvergenceCriteria
     request = PressureCampaignRequest.model_validate(request.model_dump(mode='json')
         if isinstance(request, PressureCampaignRequest) else request)
@@ -142,7 +142,7 @@ def prepare_pressure_campaign(request, output, *, cancel_event=None, progress=la
 
 def read_campaign_preview(directory, *, expected_request_sha256=None, expected_preview_sha256=None,
                           checkpoint=lambda: None):
-    from whisper.pressure_exchange import inspect_pressure
+    from .whisper_guard import inspect_pressure
     root = Path(directory)
     checkpoint()
     state = bounded_json(root/'preview.json', 4*1024**2)

@@ -269,7 +269,7 @@ def run_vulcan(source, output, study, *, su2, calculix, cancel_event=None, cfd_r
     from whisper.preparation import prepare_3d
     from whisper.standalone_windows import execute_prepared
     from whisper.su2_results import assess_su2_run
-    from whisper.pressure_exchange import export_pressure
+    from .whisper_guard import export_pressure
     source = validate_step(source); study = VulcanStudy.model_validate(study)
     root = Path(output).resolve(); root.mkdir(parents=True, exist_ok=False)
     event = cancel_event or threading.Event()

@@ -150,7 +150,7 @@ def prepare_path(assembly, settings, packet=None, *, second_packet=None, checkpo
 
 
 def capture_pressure(source, target, marker, reference, checkpoint):
-    from whisper.pressure_exchange import export_pressure, inspect_pressure
+    from .whisper_guard import export_pressure, inspect_pressure
     from whisper.models import ConvergenceCriteria
     source = Path(source).absolute()
     if (source/"pressure.json").is_file():
@@ -225,7 +225,7 @@ def read_path(directory, *, checkpoint=lambda: None):
     loads = PathLoads.model_validate_json(_bytes(root/"loads.json", 64*1024))
     packet = None
     if "cfd" in expected:
-        from whisper.pressure_exchange import inspect_pressure
+        from .whisper_guard import inspect_pressure
         packet = inspect_pressure(root/"cfd", checkpoint=checkpoint)
     second = None
     if "second-cfd" in expected:

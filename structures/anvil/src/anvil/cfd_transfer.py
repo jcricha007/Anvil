@@ -172,7 +172,7 @@ def map_pressure(packet, case, region, *, mapping_options=None, checkpoint=lambd
 
 
 def run_one_way(bundle, case, region, output, *, executable=None, timeout_s=120, cancel_event=None, mapping_options=None, expected_pressure_sha256=None, expected_case_sha256=None):
-    from whisper.pressure_exchange import inspect_pressure, export_pressure
+    from .whisper_guard import inspect_pressure, export_pressure
     from whisper.models import ConvergenceCriteria
     from .calculix import solve_solid
     from .mystran_native import NativeCheckError
@@ -227,7 +227,7 @@ def run_one_way(bundle, case, region, output, *, executable=None, timeout_s=120,
 
 
 def read_one_way_run(directory, *, _check_state=True, checkpoint=lambda: None):
-    from whisper.pressure_exchange import inspect_pressure
+    from .whisper_guard import inspect_pressure
     from .solid_archives import read_solid_run
     from whisper.captured_project_setup import _read,_no_link_path
     checkpoint()
@@ -271,7 +271,7 @@ def main():
     case=SolidCase.model_validate_json(args.case.read_text())
     options=json.loads(args.surface_options.read_text()) if args.surface_options else None
     if args.preview:
-        from whisper.pressure_exchange import inspect_pressure
+        from .whisper_guard import inspect_pressure
         _,audit=map_pressure(inspect_pressure(args.bundle),case,args.region,mapping_options=options); print(json.dumps(audit,indent=2))
     else:
         print(run_one_way(args.bundle,case,args.region,args.output,executable=args.calculix,timeout_s=args.timeout,mapping_options=options))

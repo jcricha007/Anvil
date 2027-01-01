@@ -16,7 +16,7 @@ def capture(source, root, flight):
 
 
 def packets(root, flight):
-    from whisper.pressure_exchange import inspect_pressure, pressure_from_run
+    from .whisper_guard import inspect_pressure, pressure_from_run
     from whisper.models import ConvergenceCriteria
     bundle = root/"pressure"
     first = inspect_pressure(bundle)

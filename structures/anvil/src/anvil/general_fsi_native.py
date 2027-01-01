@@ -101,7 +101,7 @@ def prepare_general_fsi(bundle, solid_case, recipe, settings, output, *, su2_cfd
                         calculix, transfer_options=None, checkpoint=lambda:None):
     from whisper.models import RunManifest, ConvergenceCriteria
     from whisper.preparation import ExternalFlowRecipe
-    from whisper.pressure_exchange import inspect_pressure, export_pressure
+    from .whisper_guard import inspect_pressure, export_pressure
     from .fsi_native import tetra_mesh
     checkpoint();s = GeneralFSISettings.model_validate(settings); case = SolidCase.model_validate(solid_case)
     if transfer_options is not None:
@@ -147,7 +147,7 @@ def prepare_general_fsi(bundle, solid_case, recipe, settings, output, *, su2_cfd
 def verify_preparation(root, *, checkpoint=lambda:None):
     from whisper.models import AnalysisCase
     from whisper.preparation import ExternalFlowRecipe
-    from whisper.pressure_exchange import inspect_pressure
+    from .whisper_guard import inspect_pressure
     root = Path(root)
     if root.is_symlink() or not root.is_dir(): raise ValueError('Select a regular prepared FSI directory.')
     prep = _json(root/'preparation.json')
@@ -212,7 +212,7 @@ def loaded_case(case, nodes, forces):
 
 def _pressure(directory, packet, *, checkpoint=lambda:None):
     from whisper.models import ConvergenceCriteria
-    from whisper.pressure_exchange import pressure_from_run
+    from .whisper_guard import pressure_from_run
     return pressure_from_run(directory,packet['marker'],packet['reference_pressure_pa'],
         ConvergenceCriteria.model_validate(packet['criteria']),
         allow_initially_converged=packet['allow_initially_converged'],checkpoint=checkpoint)
