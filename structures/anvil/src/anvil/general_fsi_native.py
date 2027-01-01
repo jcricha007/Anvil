@@ -234,10 +234,26 @@ def _saved_capsule_trial(root, directory, mesh):
     return directory/'case.cfg'
 
 
-def run_general_fsi(directory, *, cancel_event=None):
-    if os.name!='nt': raise RuntimeError('This native general FSI backend requires the Windows shared process owner. Linux preCICE remains a separate adapter.')
+def execute_fluid_trial(root, d, raw, flow, recipe, exes, budget):
+    """Replay either the preserved capsule or the canonical WHISPER flow on the deformed mesh."""
     from whisper.preparation import prepare_3d
     from whisper.standalone_windows import execute_prepared
+    if flow is None:
+        from whisper.legacy_owned_run import execute_saved_case
+        saved=_saved_capsule_trial(root,d/'saved',raw)
+        execute_saved_case(saved,d/'cfd',executable=exes['su2_cfd'],confirmed_mesh_frame=True,
+            timeout_seconds=budget.remaining_solver_time(),cancel=budget)
+    else:
+        (d/'mesh.su2').write_bytes(raw)
+        current = flow.model_copy(deep=True); current.geometry.uri='mesh.su2'; current.geometry.sha256=_sha(raw)
+        _write(d/'case.json',current.model_dump(mode='json'))
+        prepared = prepare_3d(d/'case.json',recipe,d/'prepared')
+        execute_prepared(prepared,d/'cfd',executable=exes['su2_cfd'],
+                         timeout_seconds=budget.remaining_solver_time(),cancel=budget)
+
+
+def run_general_fsi(directory, *, cancel_event=None):
+    if os.name!='nt': raise RuntimeError('This native general FSI backend requires the Windows shared process owner. Linux preCICE remains a separate adapter.')
     from .fsi_participant import moving_pressure_forces
     from .calculix import solve_solid
     from .solid_archives import read_solid_run
@@ -268,18 +284,7 @@ def run_general_fsi(directory, *, cancel_event=None):
             if np.linalg.norm(motion,axis=1).max()>s.max_displacement_fraction*float(np.ptp(np.asarray(case.mesh.nodes),axis=0).max()):
                 raise ValueError('Mapped fluid wall motion exceeds the small-displacement limit.')
             raw = deform_reference(reference,config,packet,motion,d/'mesh-motion',exes['su2_def'],budget)
-            if flow is None:
-                from whisper.legacy_owned_run import execute_saved_case
-                saved=_saved_capsule_trial(root,d/'saved',raw)
-                execute_saved_case(saved,d/'cfd',executable=exes['su2_cfd'],confirmed_mesh_frame=True,
-                    timeout_seconds=budget.remaining_solver_time(),cancel=budget)
-            else:
-                (d/'mesh.su2').write_bytes(raw)
-                current = flow.model_copy(deep=True); current.geometry.uri='mesh.su2'; current.geometry.sha256=_sha(raw)
-                _write(d/'case.json',current.model_dump(mode='json'))
-                prepared = prepare_3d(d/'case.json',recipe,d/'prepared')
-                execute_prepared(prepared,d/'cfd',executable=exes['su2_cfd'],
-                                 timeout_seconds=budget.remaining_solver_time(),cancel=budget)
+            execute_fluid_trial(root,d,raw,flow,recipe,exes,budget)
             budget.check(); pressure = _pressure(d/'cfd',packet,checkpoint=budget.check)
             _write(d/'pressure.json',pressure)
             force = moving_pressure_forces(pressure,packet)
