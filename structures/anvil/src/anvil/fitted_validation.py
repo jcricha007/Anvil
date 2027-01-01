@@ -72,10 +72,11 @@ class Reading(Record):
     tolerance_mm: FiniteFloat = Field(gt=0.)
 
 
-def sensor(view, b, r):
+def locate_sensor(view, b, r):
+    """Locate a sensor once for any number of fields on this mesh."""
     ids = view["cells"][b["first"]:b["stop"]]
     target = np.array([r.x_mm, r.y_mm, r.z_mm])*.001
-    values = []
+    samples = []
     for i in range(0, len(ids), 16000):
         cells = ids[i:i+16000]
         corners = view["x"][cells[:, :4]]
@@ -85,10 +86,21 @@ def sensor(view, b, r):
             bary = np.r_[1-tail.sum(), tail]
             if bary.min() >= -1.e-8:
                 w = shape(bary)[0] if len(cell) == 10 else bary
-                values.append(float(w@view["u"][cell, "XYZ".index(r.axis)])*1000)
-    if not values or np.ptp(values) > 1.e-6:
+                samples.append((cell, w))
+    if not samples:
         raise ValueError("Sensor outside its member or ambiguous at an interface / "+r.sensor)
-    return float(np.mean(values))
+    axis = "XYZ".index(r.axis)
+
+    def evaluate(field):
+        values = [float(w@field[cell, axis])*1000 for cell, w in samples]
+        if not np.isfinite(values).all() or np.ptp(values) > 1.e-6:
+            raise ValueError("Sensor outside its member or ambiguous at an interface / "+r.sensor)
+        return float(np.mean(values))
+    return evaluate
+
+
+def sensor(view, b, r):
+    return locate_sensor(view, b, r)(view["u"])
 
 
 def run(view, settings, progress):

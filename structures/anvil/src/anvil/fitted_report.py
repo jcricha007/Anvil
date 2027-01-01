@@ -6,6 +6,9 @@ import math
 def layers(data):
     result = data["results"]
     kind = data["study"]
+    if kind == "modal_test":
+        return {f'Test {p["test"]} / model {p["predicted_mode"]} relative motion': p["relative_motion"]
+                for p in result["pairs"]}
     if kind == "feedback":
         return {"Assumed feedback / peak motion [mm]": result["motion_mm"]}
     if kind in ("loaded_sweep", "pulse"):
