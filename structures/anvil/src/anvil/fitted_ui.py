@@ -127,6 +127,8 @@ class InstalledDialog(Q.QDialog):
         self.footprints = Q.QPlainTextEdit("{}")
         self.footprints.setMaximumHeight(100)
         self.footprints.textChanged.connect(self.invalidate)
+        from . import surface_editor
+        flight.addRow(surface_editor.button(self,"footprints",self.footprints))
         flight.addRow("Planar pressure footprints [mm]", self.footprints)
         flight.addRow(label("Declare one rectangle per marker. Without footprints, coverage stays unverified."))
         flight.addRow(label("Use a verified bundle, completed SI Euler capsule or retained run. "
@@ -218,6 +220,7 @@ class InstalledDialog(Q.QDialog):
         self.face_patches = Q.QPlainTextEdit("{}")
         self.face_patches.setMaximumHeight(115)
         self.face_patches.textChanged.connect(self.invalidate)
+        detail.addRow(surface_editor.button(self,"face_patches",self.face_patches))
         detail.addRow("Finite face joints (JSON)", self.face_patches)
         detail.addRow(label("Optional. Map joint labels to centre_mm, normal_a and rectangle_mm for bonds "
                             "or radii_mm for seats. Both faces must coincide. Leave {} for legacy springs."))
@@ -997,6 +1000,7 @@ class InstalledDialog(Q.QDialog):
             if digest(packet) != markers[0]["packet_sha256"]:
                 raise ValueError("WHISPER field changed after verification.")
             review["wall"] = packet
+            review["wall_region"] = case.flight.footprints.get(packet["marker"])
             lines.append("WHISPER evidence    "+packet["source_run_id"])
             for m in markers:
                 lines += [f'WHISPER    {m["marker"]}    {m["triangles"]:,} faces    {m["area_m2"]:.6g} m²',
@@ -1113,6 +1117,14 @@ class InstalledDialog(Q.QDialog):
             grid = pv.PolyData.from_regular_faces(np.asarray(packet["points_m"]), np.asarray(packet["triangles"]))
             grid["Gauge pressure [Pa]"] = np.subtract(packet["absolute_pressure_pa"], packet["reference_pressure_pa"])
             self.plot.add_mesh(grid, scalars="Gauge pressure [Pa]", cmap="coolwarm", pickable=False)
+            if r.get("wall_region"):
+                from .surface_editor import outline
+                region=r["wall_region"]
+                self.plot.add_lines(outline(region),connected=True,color="#f4a541",width=4)
+                area=float(np.prod(np.subtract(region.upper_mm,region.lower_mm)))
+                self.plot.add_text(f"{region.member} / mapped {grid.area*1.e6:.6g} of {area:.6g} mm^2",font_size=10)
+            else:
+                self.plot.add_text("Pressure coverage unverified",font_size=10)
             self.plot.add_axes()
             self.plot.render()
             return
