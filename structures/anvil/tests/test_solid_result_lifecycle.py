@@ -54,6 +54,9 @@ def reviewed_workbench(tmp_path, case, monkeypatch):
     window.error = Mock()
     loaded = read_solid_run(archive(tmp_path, case))
     window.load_review(loaded)
+    # A retained result can arrive before the first show. Let Qt create
+    # the viewport and draw the queued result before exercising edits.
+    window.show()
     app.processEvents()
     try:
         yield window, loaded

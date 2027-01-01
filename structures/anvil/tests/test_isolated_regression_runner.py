@@ -59,6 +59,8 @@ def test_every_module_runs_independently_and_skips_remain(monkeypatch, root, tmp
     report = runner.run(root, output)
     assert len(calls) == 2
     assert calls[0][3] != calls[1][3]
+    for command in calls:
+        assert ('--capture=sys' in command) == (runner.sys.platform == 'win32')
     assert report['status'] == 'regression_passed'
     assert report['full_inventory_selected']
     assert report['results']['passed'] == report['results']['skipped'] == 2

@@ -29,6 +29,13 @@ def test_vulcan_startup_and_project_restore(tmp_path, monkeypatch):
     window = SolidWorkbench(hosted=True)
     try:
         qt.processEvents()
+        # VTK rendering starts only after the viewport becomes visible.
+        assert not window.isVisible()
+        assert 'vulcan-preview' not in window.plotter.actors
+        assert not jobs
+        window.show()
+        qt.processEvents()
+        assert window.plotter.isVisible()
         assert is_vulcan(window.value('step'))
         assert window.value('shape') == 'step'
         assert window.geometry_request().cad_mesh_profile == 'thin_features'

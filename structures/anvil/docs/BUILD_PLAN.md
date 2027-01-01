@@ -2,6 +2,8 @@
 
 Updated 30 December 2026 · ANVIL 0.40.0 · [Capability audit and dependency map](CAPABILITY_AUDIT_2026-12-30.md)
 
+[Windows validation report](VALIDATION_2026-12-30.md) for the pending series through #26 and follow-up fixes. Across 3,081 distinct cases, 2,994 passed and 87 were skipped. No failures remained after targeted reruns. The four gates below still need independent engineering evidence.
+
 ## Four engineering gates
 
 The checks below use synthetic structures and manufactured pressure or instrument records. Keep each gate open until its independent evidence has been reviewed. The first three can proceed without WHISPER.

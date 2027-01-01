@@ -8,6 +8,50 @@ from anvil.solids import SolidGeometry
 from anvil.mystran_native import NativeCheckError
 
 
+@pytest.mark.parametrize("mode", ["transient", "locked", "cancelled", "denied"])
+def test_native_cleanup_preserves_archive_and_job_status(tmp_path, monkeypatch, mode):
+    import os
+    from contextlib import nullcontext
+    from anvil import native_workspace as workspace
+
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    monkeypatch.setenv("ANVIL_GMSH_WORK_ROOT", str(tmp_path / "short"))
+    report, attempts, delays = {}, [], []
+    unlink = os.unlink
+
+    def locked(path, *args, **kwargs):
+        if Path(path).name == "mesh.stderr.log":
+            attempts.append(path)
+            if mode != "transient" or len(attempts) < 3:
+                failure = PermissionError("locked log")
+                failure.winerror = 5 if mode == "denied" else 32
+                raise failure
+        return unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(workspace, "sleep", delays.append)
+    monkeypatch.setattr(os, "unlink", locked)
+    expected = nullcontext()
+    if mode == "cancelled":
+        expected = pytest.raises(InterruptedError, match="job cancelled")
+    elif mode != "transient":
+        expected = pytest.raises(PermissionError, match="locked log")
+    with expected:
+        with workspace.native_workspace(archive, report, short_path=True,
+                                        root_env="ANVIL_GMSH_WORK_ROOT") as active:
+            (active / "mesh.stderr.log").write_bytes(b"diagnostic")
+            if mode == "cancelled":
+                raise InterruptedError("job cancelled")
+    assert (archive / "mesh.stderr.log").read_bytes() == b"diagnostic"
+    assert len(attempts) == {"transient": 3, "denied": 1}.get(mode, 4)
+    assert len(delays) == len(attempts)-1
+    if mode == "transient":
+        assert not active.exists()
+    else:
+        assert Path(report["retained_native_work_directory"]) == active
+        assert (active / "mesh.stderr.log").is_file()
+
+
 @pytest.mark.parametrize("mode", ["box", "step", "failure"])
 def test_deep_archive_never_becomes_native_cwd(tmp_path, monkeypatch, mode):
     archive = tmp_path / ("archive-" + "x" * 80) / ("nested-" + "y" * 80)

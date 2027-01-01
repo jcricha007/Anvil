@@ -136,6 +136,10 @@ def run(root, output, *, selected=(), isolated=(), include_skyfall=False, timeou
                     command = [sys.executable, '-u', str(ROOT/'scripts/_pytest_native_bootstrap.py'), selector,
                                '-ra', '-o', 'addopts=', '--junitxml='+str(xml),
                                '--basetemp='+str(output/'tmp'/f'{index:03d}-{case_index:03d}')]
+                    if sys.platform == 'win32':
+                        # Keep the native STEP writer's Windows handles valid.
+                        # Its output still goes to the per-process log.
+                        command.append('--capture=sys')
                     process = dict(command=command)
                     row['processes'].append(process)
                     remaining = timeout-(time.monotonic()-started)

@@ -50,6 +50,15 @@ def test_pick_element(two_zone, tmp_path):
         view.plot.reset_camera()
         view.plot.render()
         renderer = view.plot.renderer
+        # Offscreen Qt can lay out the widget without resizing its VTK window.
+        # A zero-sized window projects every world coordinate onto (0, 0).
+        if app.platformName() == "offscreen" and not all(renderer.GetSize()):
+            renderer.GetRenderWindow().SetSize(view.plot.width(), view.plot.height())
+        assert min(renderer.GetSize()) > 0
+        renderer.SetWorldPoint(150, 75, 0, 1)
+        renderer.WorldToDisplay()
+        view.pick(*renderer.GetDisplayPoint()[:2])
+        assert "Element 4 · B" in overlay.detail.text()
         renderer.SetWorldPoint(50, 25, 0, 1)
         renderer.WorldToDisplay()
         view.pick(*renderer.GetDisplayPoint()[:2])
