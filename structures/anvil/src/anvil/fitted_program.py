@@ -12,7 +12,7 @@ def run(view, request, progress):
     from . import fitted_environment
     from . import fitted_pressure_review
     from . import fitted_feedback
-    from . import fitted_modal_test
+    from . import fitted_modal_test, modal_repeat
     modes = {"failure": fitted_damage.failure, "fatigue": fitted_damage.fatigue,
              "joint_fit": fitted_correlation.fit, "joint_check": fitted_correlation.check,
              "measurements": fitted_validation.run, "benchmark": fitted_validation.run,
@@ -20,7 +20,7 @@ def run(view, request, progress):
              "materials": fitted_sections.run, "campaign": fitted_envelopes.run,
              "modes": fitted_modes.run,
              "vibration": fitted_vibration.run,
-             "modal_test": fitted_modal_test.run,
+             "modal_test": fitted_modal_test.run, "modal_repeat": modal_repeat.run,
              "loaded_sweep": fitted_dynamics.sweep, "pulse": fitted_dynamics.pulse,
              "thermal": fitted_heat.run,
              "environment": fitted_environment.run,
@@ -48,6 +48,7 @@ def run(view, request, progress):
         "feedback": "Sensitivity to an assumed pressure change per metre of outward motion. No live CFD.",
         "modes": "Restrained, undamped. Installed CG point masses omit rotary inertia.",
         "vibration": "Harmonic multiplier on the full fixed load vector. Constant modal damping. Sampled peaks only.",
+        "modal_repeat": "Two acquisitions on the same restrained specimen. Review unmatched or ambiguous modes.",
         "modal_test": "Signed, real, isolated test modes. Positive peaks from free decay. Sensor mass must be modeled separately.",
         "loaded_sweep": "Proportional phasors about solid prestress. Linear joints and fixed load direction.",
         "pulse": "Incremental response from rest. Linear interpolation between input samples. Sampled peaks only.",

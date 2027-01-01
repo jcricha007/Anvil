@@ -47,17 +47,25 @@ def definitions(review):
              ("assumed_damping", "Predicted damping ratio", float),
              ("damping_limit", "Absolute damping tolerance", float),
              ("shapes", "Mode shapes", "modal_csv"), ("peaks", "Decay peaks", "modal_csv")]),
+        "modal_repeat": ("Repeat vibration measurements",
+            "Use two saved modal-test inputs with different source IDs and free decay records. "
+            "Keep instrument positions, fixture, preload and acceptance limits unchanged.",
+            [("first", "First inputs", {}), ("second", "Second inputs", {}),
+             ("max_frequency_change_pct", "Repeat frequency limit [%]", float),
+             ("max_damping_change", "Repeat damping limit", float)]),
         "loaded_sweep": ("Prestressed vibration sweep",
             "Scale baseline stress separately from the oscillating force. Each row gives frequency in Hz, "
             "amplitude multiplier and phase in degrees. Use 0 for unloaded stiffness, 1 for baseline preload.",
             [("count", "Modes", 6), ("damping_ratio", "Damping ratio", float),
              ("prestress_factor", "Prestress multiplier", float),
+             ("modal_damping", "Damping per mode or []", []),
              ("excitation", "Hz, magnitude, phase", [[0., 1., 0.], [10., 1., 0.]])]),
         "pulse": ("Transient vibration",
             "Start at rest about the chosen equilibrium. Enter signed multipliers on the fixed baseline force "
             "at uniform times starting at zero. Include trailing zeros for free decay.",
             [("count", "Modes", 6), ("damping_ratio", "Damping ratio", float),
              ("prestress_factor", "Prestress multiplier", float), ("step_s", "Step [s]", float),
+             ("modal_damping", "Damping per mode or []", []),
              ("multipliers", "Load history", [0., 1., 0., 0., 0.])]),
         "thermal": ("Conduction and thermal expansion",
             "Use whole members as fixed temperature sinks. Enter total distributed power per heated member. "
@@ -313,7 +321,10 @@ class Studies(Q.QWidget):
         if index < 0 or digest(data) != receipt["sha256"]:
             raise ValueError("Unknown or changed installed review.")
         self.kind.setCurrentIndex(index)
-        if set(data["inputs"]) != set(self.fields):
+        legacy = (data["study"] in ("pulse", "loaded_sweep")
+                  and set(self.fields)-set(data["inputs"]) == {"modal_damping"}
+                  and set(data["inputs"]) <= set(self.fields))
+        if not legacy and set(data["inputs"]) != set(self.fields):
             raise ValueError("Saved inputs require a different version of the study controls.")
         for name, value in data["inputs"].items():
             widget = self.widgets[name]
