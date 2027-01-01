@@ -957,7 +957,7 @@ class InstalledDialog(Q.QDialog):
         review["event_labels"] = [f"{i} {e.kind} / {e.part}" for i, e in enumerate(case.events, 1)]
         review["uses_pressure"] = bool(case.flight)
         review["free_flight"] = bool(case.free_flight)
-        review.update(member_loads=loads, cards=audit["cards"], joints=audit["connectors"],
+        review.update(card_evidence=case.card_evidence, member_loads=loads, cards=audit["cards"], joints=audit["connectors"],
                       paths=audit.get("load_paths"))
 
         def vector(values):

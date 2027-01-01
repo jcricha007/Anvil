@@ -52,7 +52,7 @@ class StrengthPage(Q.QWidget):
         form.addRow("Source", self.basis)
         layout.addLayout(form)
         actions = Q.QHBoxLayout()
-        for title, fn in (("Apply", self.apply_limit), ("Clear", self.clear_limit),
+        for title, fn in (("Apply", self.apply_limit), ("FOUNDRY yield", self.import_yield), ("Clear", self.clear_limit),
                           ("Show stress", self.locate), ("Lowest margin", self.lowest)):
             actions.addWidget(owner.button(title, fn))
         layout.addLayout(actions)
@@ -107,6 +107,17 @@ class StrengthPage(Q.QWidget):
             self.basis.setText(limit.basis if limit else "")
             self.describe(name)
 
+    def import_yield(self):
+        from .fitted_strength import foundry_limit
+        if self.review and (name := self.selected()):
+            try:
+                self.limits[name] = foundry_limit(self.review.get("card_evidence", {}).get(name, {}))
+            except ValueError as exc:
+                self.owner.status.setText(str(exc))
+                return
+            self.selection()
+            self.update_results()
+
     def apply_limit(self):
         name = self.selected()
         if name:
@@ -116,7 +127,7 @@ class StrengthPage(Q.QWidget):
                 proposed[name] = value
                 settings = self.criteria()
                 settings.allowables = proposed
-                assess(self.review["parts"], settings)
+                assess(self.review["parts"], settings, evidence=self.review.get("card_evidence"))
             except ValueError:
                 self.owner.status.setText("Enter a finite positive yield stress in MPa and its source.")
                 return
@@ -133,7 +144,7 @@ class StrengthPage(Q.QWidget):
     def update_results(self, *_):
         if not self.review:
             return
-        self.rows = assess(self.review["parts"], self.criteria(), self.levels)
+        self.rows = assess(self.review["parts"], self.criteria(), self.levels, evidence=self.review.get("card_evidence"))
         for i in range(self.table.rowCount()):
             row = self.rows[self.table.item(i, 0).text()]
             self.table.item(i, 1).setText(f'{row["peak_von_mises_pa"]*1.e-6:.5g}')
@@ -147,14 +158,14 @@ class StrengthPage(Q.QWidget):
         if self.levels:
             count = sum(bool(row["mesh"]["issues"]) for row in self.rows.values())
             mesh = f"{count} flagged for mesh review"
-        self.summary.setText(f"{over} over limit   /   {missing} without a margin   /   {mesh}")
+        self.summary.setText(f"Sizing on hold  /  {over} over limit   /   {missing} without a margin   /   {mesh}")
         if name := self.selected():
             self.describe(name)
 
     def describe(self, name):
         row = self.rows[name]
         limit = self.limits.get(name)
-        lines = [name+"   /   "+self.review["cards"][name]["name"],
+        lines = [row["sizing"]+" / "+", ".join(row["holds"]), name+"   /   "+self.review["cards"][name]["name"],
                  f'{row["yield_status"]}   |   peak displacement {row["max_displacement_m"]*1000:.5g} mm']
         if "peak_centre_m" in row:
             lines.append("Peak cell XYZ [mm]   "+", ".join(f"{v*1000:.5g}" for v in row["peak_centre_m"]))
@@ -240,7 +251,7 @@ class StrengthPage(Q.QWidget):
                         or data.get("solution_sha256") != self.review["report"]):
                     raise ValueError("Select a strength report for this solved study.")
                 settings = Criteria.model_validate(data.get("criteria"))
-                assess(self.review["parts"], settings)
+                assess(self.review["parts"], settings, evidence=self.review.get("card_evidence"))
                 if (not 1. <= settings.safety_factor <= self.factor.maximum()
                         or round(settings.safety_factor, 3) != settings.safety_factor
                         or round(settings.tolerance_percent, 2) != settings.tolerance_percent

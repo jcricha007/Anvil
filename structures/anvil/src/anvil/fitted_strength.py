@@ -11,6 +11,7 @@ from .models import Record
 
 
 class Allowable(Record):
+    card_sha256: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
     yield_mpa: FiniteFloat = Field(strict=True, gt=0.)
     basis: str = Field(min_length=1, max_length=240)
 
@@ -20,6 +21,16 @@ class Allowable(Record):
         if not value.strip():
             raise ValueError("Supply the source of the yield allowable.")
         return value.strip()
+
+
+def foundry_limit(evidence):
+    """Accept only a design allowable on the already validated installed card."""
+    entry = evidence.get("document", {}).get("properties", {}).get("yield_strength", {})
+    if entry.get("basis") != "design_allowable" or entry.get("unit") != "Pa":
+        raise ValueError("Rebuild with a FOUNDRY yield design allowable in Pa.")
+    ref = evidence["ref"]
+    basis = f"FOUNDRY {ref['id']} revision {ref['revision']} / {entry.get('conditions', '')}"
+    return Allowable(yield_mpa=entry["value"]*1.e-6, basis=basis[:240], card_sha256=digest(evidence))
 
 
 class Criteria(Record):
@@ -89,7 +100,7 @@ def trend(rows, tolerance):
                 status="Review" if issues else "Stable")
 
 
-def assess(parts, criteria, levels=None):
+def assess(parts, criteria, levels=None, *, evidence=None):
     """Screen isotropic first yield. A margin and a mesh trend are separate findings."""
     settings = Criteria.model_validate(criteria)
     if not settings.allowables.keys() <= parts.keys():
@@ -107,6 +118,10 @@ def assess(parts, criteria, levels=None):
         if "peak_centre_m" in part and stress > 0:
             row["peak_centre_m"] = part["peak_centre_m"]
         limit = settings.allowables.get(name)
+        if limit and limit.card_sha256:
+            bound = (evidence or {}).get(name)
+            if not bound or foundry_limit(bound) != limit:
+                raise ValueError("Yield allowable differs from the installed material revision.")
         if limit:
             if stress > 0:
                 utilization = (stress*1.e-6/limit.yield_mpa)*settings.safety_factor
@@ -122,13 +137,21 @@ def assess(parts, criteria, levels=None):
                 if not np.isclose(values[-1][key], part[key], rtol=1.e-7, atol=1.e-6 if key.endswith("pa") else 1.e-14):
                     raise ValueError("Member results differ from the finest study.")
             row["mesh"] = trend(values, settings.tolerance_percent/100.)
+        holds = ["Physical correlation required"]
+        if not limit or not limit.card_sha256:
+            holds.append("No pinned design allowable")
+        if not row["mesh"] or row["mesh"]["status"] != "Stable":
+            holds.append("Unresolved mesh")
+        if row["margin"] is None or row["margin"] < 0:
+            holds.append(row["yield_status"])
+        row.update(sizing="Sizing on hold", holds=holds)
     return rows
 
 
 def report(review, criteria, levels=None):
     if levels is not None and levels[-1]["preview_sha256"] != review["pin"]:
         raise ValueError("Mesh comparison belongs to a different study.")
-    rows = assess(review["parts"], criteria, levels)
+    rows = assess(review["parts"], criteria, levels, evidence=review.get("card_evidence"))
     return dict(format="anvil-installed-strength-v1", preview_sha256=review["pin"],
                 solution_sha256=review["report"], case_name=review["case_name"],
                 criterion="Isotropic von Mises first yield", materials=review["cards"],
