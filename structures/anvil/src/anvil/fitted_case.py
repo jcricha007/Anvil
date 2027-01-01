@@ -78,7 +78,26 @@ class SkinProbe(Record):
     intervals: int = Field(default=3, ge=2, le=8, strict=True)
 
 
+class FacePatch(Record):
+    centre_mm: Vector
+    normal_a: Literal["+X", "-X", "+Y", "-Y", "+Z", "-Z"]
+    rectangle_mm: tuple[FiniteFloat, FiniteFloat] | None = None
+    radii_mm: tuple[FiniteFloat, FiniteFloat] | None = None
+    divisions: int = Field(strict=True, default=12, ge=3, le=48)
+
+    @model_validator(mode="after")
+    def dimensions(self):
+        if bool(self.rectangle_mm) == bool(self.radii_mm):
+            raise ValueError("Choose a rectangle or annular seat.")
+        if self.rectangle_mm and min(self.rectangle_mm) <= 0:
+            raise ValueError("Both face dimensions must be positive.")
+        if self.radii_mm and not 0 <= self.radii_mm[0] < self.radii_mm[1]:
+            raise ValueError("Invalid inner and outer seat radii.")
+        return self
+
+
 class Setup(Record):
+    face_patches: dict[str, FacePatch] = Field(default_factory=dict, max_length=16)
     interfaces: JointReview | None = None
     case_name: str = Field(default="", max_length=80, pattern=r"^[^\x00-\x1f\x7f]*$")
     skin_probe: SkinProbe | None = None
@@ -107,6 +126,9 @@ class Setup(Record):
 
     @model_validator(mode="after")
     def local_targets(self):
+        if self.face_patches and (self.distributed_bond or self.distributed_bearing or
+                                  self.interfaces and self.interfaces.root_spread_mm):
+            raise ValueError("Select finite faces separately from alternate transfer models.")
         if self.resolve_supports and self.free_flight:
             raise ValueError("Free flight cannot report physical support reactions.")
         if self.free_flight == bool(self.supports):

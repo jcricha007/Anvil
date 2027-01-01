@@ -97,13 +97,20 @@ def joints(x, bodies, kit, setup, *, reference_sites=None, cells=None, review=No
     trees = {n: cKDTree(x[ix]) for n, ix in ids.items()}
     groups, strength, operators = [], [], []
     graph = {n: set() for n in ids}
+    remaining = dict(setup.face_patches)
+    surfaces_by_member = {}
 
     def join(label, a, b, xyz, values, mode, limit=None, *, footprint=None):
         if a not in ids or b not in ids or a == b:
             raise ValueError(f"Unknown installed joint {label}.")
         limit = limit or .002*setup.size_mm
+        patch = remaining.pop(label, None)
         try:
-            if footprint is None:
+            if patch is not None:
+                from .fitted_faces import pair
+                xyz, left, right = pair(x, cells, bodies, a, b, mode, patch, xyz, surfaces_by_member)
+                values = np.full(len(xyz), np.sum(values)/len(xyz))
+            elif footprint is None:
                 left, right = [affine(x, ids[n], xyz, limit, tree=trees[n]) for n in (a, b)]
             else:
                 from .fitted_footprint import transfer
@@ -118,6 +125,8 @@ def joints(x, bodies, kit, setup, *, reference_sites=None, cells=None, review=No
         graph[b].add(a)
         groups.append(dict(label=label, a=a, b=b, kind=mode, first=len(strength), count=len(values),
                            stiffness_n_m=float(sum(values))))
+        if patch:
+            groups[-1]["face_patch"] = patch.model_dump(mode="json")
         strength.extend(values)
 
     options = setup.interfaces
@@ -147,6 +156,10 @@ def joints(x, bodies, kit, setup, *, reference_sites=None, cells=None, review=No
                     holes = [h for h in kit["holes"] if h["joint"] == key]
                     footprint = root_samples(patch, area*1.e-6, spread, holes)
             total = modulus*area*.001/float(row["adhesive_mm"])
+            custom = remaining.get(key)
+            if custom and (row["method"] != "Bonded" or not custom.rectangle_mm or
+                           not np.isclose(np.prod(custom.rectangle_mm), area, rtol=1.e-7, atol=1.e-12)):
+                raise ValueError("A rectangular transfer requires the complete scheduled bond area.")
             join(key, a, b, patch[:, :3], total*patch[:, 3]/sum(patch[:, 3]), "adhesive", footprint=footprint)
             if footprint:
                 groups[-1]["footprint"] = footprint[2]
@@ -206,6 +219,8 @@ def joints(x, bodies, kit, setup, *, reference_sites=None, cells=None, review=No
         join(a+" / "+b, a, b, points, np.full(len(points), seat.total_n_m/len(points)),
              "assumed locked seat", seat.search_mm*.001)
 
+    if remaining:
+        raise ValueError("Unknown face transfer joint. Check the exact connector labels.")
     fixed, reached = [], set()
     for mount in setup.supports:
         nodes = ids[mount.part]

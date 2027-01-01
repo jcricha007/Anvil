@@ -32,6 +32,8 @@ Omit the entire `--ccx` option without CalculiX 2.23. The ordinary series uses 3
 
 Inspect `series.json` for the applied identities, root forces, peak coordinates, RMS, P95, raw peaks, wall chords, displacement, trial changes and optional cross-check. The four middle-mesh trials double the number of adhesive samples at fixed total stiffness, reduce the skin bond width from 8 to 6 mm, offset the scheduled fastener by 0.4 mm, or clamp only the back face of the root. Each trial varies one assumption. Compare the largest effects only over these specific perturbations.
 
+For the follow-up comparison with coincident faces and a fixed section cut, see [finite face transfer](FACE_TRANSFER.md).
+
 ### First synthetic shear series
 
 | Order and site | Peak at 2 mm (MPa) | Peak at 1 mm (MPa) | Peak at 2/3 mm (MPa) | Last peak change |

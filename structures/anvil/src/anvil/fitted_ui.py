@@ -210,6 +210,12 @@ class InstalledDialog(Q.QDialog):
         detail.addRow(label("Use machined holes for bearing and a new HELIX STEP kit for adhesive sampling. "
                             "The linear pin assumes axial retention and radial contact in both directions. "
                             "It excludes clearance, preload and friction. Both options off preserves the original springs."))
+        self.face_patches = Q.QPlainTextEdit("{}")
+        self.face_patches.setMaximumHeight(115)
+        self.face_patches.textChanged.connect(self.invalidate)
+        detail.addRow("Finite face joints (JSON)", self.face_patches)
+        detail.addRow(label("Optional. Map joint labels to centre_mm, normal_a and rectangle_mm for bonds "
+                            "or radii_mm for seats. Both faces must coincide. Leave {} for legacy springs."))
         from .fitted_interfaces import JointReview
         self.interface = Q.QGroupBox("Review load paths and joints")
         self.interface.setCheckable(True)
@@ -387,6 +393,8 @@ class InstalledDialog(Q.QDialog):
         self.inherited = None
         self.detach_pressure()
         self.fields["case_name"].setText(captured.case_name if captured else "")
+        self.face_patches.setPlainText(json.dumps(captured.model_dump(mode="json")["face_patches"]
+                                                 if captured else {}, indent=2))
         self.surfaces = display
         self.kit, self.folder = kit, str(folder)
         self.focus_case = focus = captured.focus if captured else None
@@ -602,6 +610,7 @@ class InstalledDialog(Q.QDialog):
             interfaces = {key: control.text().strip() or None for key, control in self.joint_inputs.items()}
             interfaces["flexible_mounts"] = self.moving.isChecked()
         return Setup(focus=self.focus_case if self.keep_focus.isChecked() else None,
+                     face_patches=json.loads(self.face_patches.toPlainText() or "{}"),
                      card_evidence=self.card_evidence,
                      interfaces=interfaces, case_name=values["case_name"], size_mm=values["size"], element_type=self.order.currentData(), refinement=local,
                      distributed_bearing=self.bearing.isChecked(), distributed_bond=self.bond.isChecked(), skin_probe=probe,
@@ -965,6 +974,8 @@ class InstalledDialog(Q.QDialog):
                 lines.append("Choose Equipment mounts to see surface nodes in orange and CGs in cream.")
         if case.refinement:
             lines.append("Local mesh targets [mm]    "+str(setup["refinement"]))
+        if case.face_patches:
+            lines.append("Finite face transfer / "+", ".join(case.face_patches))
         if case.distributed_bearing or case.distributed_bond:
             lines.append("Distributed transfer    "+", ".join(label for enabled, label in (
                 (case.distributed_bearing, "drilled bearing"), (case.distributed_bond, "adhesive")) if enabled))
