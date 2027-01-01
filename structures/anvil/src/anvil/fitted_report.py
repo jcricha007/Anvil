@@ -13,7 +13,7 @@ def layers(data):
     if kind == "pressure_balance":
         return {f"Load audit / {key} motion [mm]": result[key]["member_motion_mm"]
                 for key in ("mechanical", "pressure", "combined")}
-    if kind == "thermal":
+    if kind in ("thermal", "environment"):
         members = result["final_members"]
         return {f"Thermal / final {title}": {n: r[key] for n, r in members.items()}
                 for title, key in (("maximum [K]", "max_k"), ("motion [mm]", "motion_mm"),

@@ -54,6 +54,17 @@ def definitions(review):
              ("heat_w", "Power by member [W]", {}), ("conductance_w_k", "Joints [W/K]", contacts),
              ("properties", "Thermal properties", properties), ("steps", "Steps", 0),
              ("step_s", "Step [s] (use 1 for steady)", float)]),
+        "environment": ("Convection, radiation and thermal tables",
+            "Choose exposed planar faces using outward signed axes and installed positions in mm. "
+            "Use kelvin. Optional curves per member replace constant thermal data with rows of "
+            "[K, conductivity, specific heat, expansion]. Zero steps selects steady state.",
+            [("reference_k", "Stress-free [K]", float), ("sink_k", "Optional sinks [K]", {}),
+             ("heat_w", "Power by member [W]", {}), ("conductance_w_k", "Joints [W/K]", contacts),
+             ("properties", "Properties and sources", properties),
+             ("surfaces", "Exposed faces", [dict(member="", normal="+Z", position_mm=None, ambient_k=None,
+                                                  film_w_m2k=None, emissivity=None)]),
+             ("curves", "Tables by member", {}), ("steps", "Steps", 0),
+             ("step_s", "Step [s] (1 for steady)", float)]),
         "buckling": ("Elastic buckling",
             "Find positive multipliers of this restrained load from solid initial stress. "
             "The trial assumes linear joints and proportional loading. Inspect mesh sensitivity.",
