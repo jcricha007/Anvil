@@ -9,7 +9,7 @@ namespace AnvilBridge;
 internal static partial class Program
 {
     internal const string Owner = "anvil.fea";
-    internal const string Release = "0.40.0";
+    internal const string Release = "0.41.0";
     internal const string Format = "anvil-model/1";
     private const long MaxModel = 128L << 20;
 

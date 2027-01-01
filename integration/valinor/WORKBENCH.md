@@ -19,11 +19,16 @@ The script publishes the framework-dependent bridge, its project library and loc
 
 | Entry point on AnvilBridge.exe | Contract |
 | --- | --- |
-| `--probe` | Verify the interpreter, desktop imports, Vulcan preset and analytical extension. Expect `anvil.fea 0.40.0` and exit code zero. |
+| `--probe` | Verify the interpreter, desktop imports, Vulcan preset and analytical extension. Expect `anvil.fea 0.41.0` and exit code zero. |
 | `--standalone` | Start the independent 3D desktop. |
 | `--hosted` or `--review` | Read-only v1 review frames in the local WebView2 page. |
 | `--workbench` | Start one native editor for an existing project model with control messages over standard input and output. |
 | No arguments | One closed-project transfer from the Python adapter. |
+
+Read the release and build fingerprint in anvil-build.json. Verify the staged tree with
+`python -I -B structures/anvil/src/anvil/release.py .` from the package root.
+This identifies the shipped ANVIL code and data. Keep the signed host manifest for
+the native bridge, interpreter and other files. The fingerprint does not replace host verification.
 
 ## Live session
 

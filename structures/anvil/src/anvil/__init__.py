@@ -25,7 +25,7 @@ from .mystran_beams import export_beam, render_beam_deck, check_mystran_beam
 
 from .beam_archives import BeamNodalResult, LoadedBeamRun, read_beam_run, export_beam_run, export_beam_csv
 
-__version__ = "0.40.0"
+__version__ = "0.41.0"
 __all__ = ["BeamNodalResult", "LoadedBeamRun", "read_beam_run", "export_beam_run", "export_beam_csv", "BeamCantilever", "RectangularBeamSection", "beam_reference", "export_beam", "render_beam_deck", "check_mystran_beam", "GeometryRequest", "GeometryMesh", "GeometryMeshError", "generate_geometry_mesh", "geometry_setup", "ElementProbe", "probe_element", "locate_element", "AnalysisCase", "AnalysisResult", "CaseError", "SolveError", "solve_case",
            "summarize_result", "StudyRequest", "run_mesh_study", "MeshDefinition", "import_gmsh", "MeshProject", "RegionSetup", "build_region_case", "refine_project", "ProjectStudyRequest", "run_project_study", "LoadedRun", "read_run", "export_mystran", "render_mystran_deck", "NativeCheck", "NativeCheckError", "check_mystran", "read_nodal_punch", "read_nodal_f06", "read_element_f06"]
 
