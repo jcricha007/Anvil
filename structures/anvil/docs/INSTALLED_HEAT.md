@@ -64,6 +64,37 @@ python -m anvil.fitted_thermal_check --read-elmer $completedRun
 
 The export command needs Gmsh 4.15.2. It generated a 423-node, 184-element input deck on Windows. The export is marked input-only and cannot pass as a solution. On a computer with ElmerSolver 26.2, run the solver command, then copy the complete run directory named in its result. Set $completedRun to that directory to check it again on another computer. The reader rechecks the native archive and requires the slab recipe and material, boundary and geometry identities. It rejects the composite archive for this comparison even though that archive passes its own solver checks.
 
+### Run the exact prepared mesh
+
+Use the directory and case_sha256 reported by the export on the first machine. Copy the complete input directory unchanged and keep the fingerprint separately. In the following commands, $inputFolder is that copy, $pin is the original fingerprint and $completedRun is the resulting thermal solid directory. Choose a new output folder outside the input.
+
+~~~powershell
+python -m anvil.fitted_thermal_check --prepared $inputFolder --case-sha256 $pin
+python -m anvil.fitted_thermal_check --prepared $inputFolder --case-sha256 $pin --elmer $env:ANVIL_ELMER_EXECUTABLE --runs .\film-execution
+python -m anvil.fitted_thermal_check --prepared $inputFolder --case-sha256 $pin --read-elmer $completedRun
+~~~
+
+The first command checks the complete mesh, materials, boundary conditions, file inventory and every regenerated native input byte. The second runs the checked case directly with ElmerSolver 26.2 without remeshing. The third requires the completed archive to have the same case fingerprint. Only the latter two can report Elmer field agreement. A fresh native solver comparison remains outstanding for the film slab.
+
+### Separate time and space errors
+
+Run the [independent slab checks](../src/anvil/fitted_thermal_reference.py) with the same conductance, ambients and geometry.
+
+~~~powershell
+python -m anvil.fitted_thermal_check --benchmarks
+~~~
+
+The transient starts uniformly at 300 K with density 1000 kg/m³ and specific heat 1000 J/(kg K). Subtract the linear steady solution. With half thickness as the length scale the dimensionless film coefficient is 0.5. Expand the remaining linear initial field in even cosines and odd sines satisfying the two film conditions. Compare exponential decay against backward Euler decay of those same continuous-space modes to isolate time discretization. Compare the numerical field to the latter series to isolate mesh error.
+
+At one second the temporal maximum on the two-division grid fell from 0.35685 K at 4 steps to 0.04464 K at 32 steps. At 32 fixed steps the maximum spatial differences were as follows.
+
+| Order | Divisions per edge | Maximum spatial error in K |
+| --- | --- | --- |
+| C3D4 | 2, 4, 8 | 0.82424, 0.26674, 0.08567 |
+| C3D10 | 1, 2, 4 | 0.11072, 0.02233, 0.00328 |
+
+The two errors can cancel locally. On the two-division linear mesh the combined maximum rose from 0.79635 K at 16 steps to 0.81316 K at 32 steps. Refine each variable separately. A separate steady test adds emissivity 0.8 at each face. Both element orders matched an independent scalar heat balance to within 0.000001 K. These comparisons cover constant material properties and the stated film conditions only.
+
 ## Reproduction on the synthetic wing
 
 Use the middle resolution of the [wing series](WING_REFERENCE.md) with the shear fixture. Initialize at 293.15 K, hold Root there and apply 1 W to Rib. Assign 1 W/K to each of the four connections, 150 W/(m K), 900 J/(kg K) and 23 × 10⁻⁶/K to every synthetic alloy member. These are illustrative values.
