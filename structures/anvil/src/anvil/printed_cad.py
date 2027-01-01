@@ -91,19 +91,54 @@ def mesh_request(row, size_mm=None):
                          cad_mesh_profile="thin_features")
 
 
-def verify_mesh(mesh, row):
+def mesh_properties(mesh, density):
+    """Integrate C3D10 mass moments with the mesher's four-point rule."""
+    from .solids import GAUSS, shape
+    nodes = np.asarray(mesh.nodes)
+    origin = nodes.mean(axis=0)
+    xyz = (nodes-origin)[np.asarray(mesh.tetrahedra)]
+    volume = 0.
+    first = np.zeros(3)
+    second = np.zeros((3, 3))
+    for point in GAUSS:
+        n, d = shape(point)
+        w = np.linalg.det(np.einsum("eni,nj->eij", xyz, d))/24
+        if not np.isfinite(w).all() or np.any(w <= 0):
+            raise ValueError("Invalid printed mesh Jacobian.")
+        position = np.einsum("eni,n->ei", xyz, n)
+        volume += w.sum()
+        first += w @ position
+        second += (position.T*w) @ position
+    central = second-np.outer(first, first)/volume
+    return dict(volume_m3=float(volume), mass_kg=float(volume*density),
+                cg_m=(origin+first/volume).tolist(),
+                inertia_kg_m2=(density*(np.trace(central)*np.eye(3)-central)).tolist())
+
+
+def verify_mesh(mesh, row, *, details=None):
     info = mesh.provenance
     volume = row["volume_mm3"]*1.e-9
     if (info.get("cad_sha256") != row["sha256"]
-            or info["geometry"]["step_units"] != "mm"
+            or info.get("geometry", {}).get("step_units") != "mm"
+            or not _positive(info.get("mesh_volume_m3")) or not _positive(info.get("cad_volume_m3"))
             or not math.isclose(info["cad_volume_m3"], volume, rel_tol=1.e-4)
             or abs(info["mesh_volume_m3"]/volume-1) > .02):
         raise ValueError("Print identity or volume changed during meshing. Inspect units and refine.")
+    actual = mesh_properties(mesh, row["profile"]["density"])
+    if not math.isclose(actual["volume_m3"], info["mesh_volume_m3"], rel_tol=1e-8):
+        raise ValueError("Mesh coordinates disagree with the recorded volume.")
+    delta = np.asarray(actual["cg_m"])-np.asarray(row["cg_m"])
+    span = np.linalg.norm(np.ptp(np.asarray(mesh.nodes), axis=0))
+    if not np.isfinite(delta).all() or np.linalg.norm(delta) > .02*span:
+        raise ValueError("Printed mesh CG differs from CAD by over 2% of the bounding diagonal.")
+    if details is not None:
+        details.update(actual, cg_delta_mm=(delta*1000).tolist(),
+                       mass_error_pct=100*(actual["volume_m3"]/volume-1))
     # CAD band detection sees periodic seams, but the straight interior webs
     # of printed solids also amplify displacement rounding. Use the installed
     # HELIX check on the validated study mesh. Keep the raw mesh archive intact.
     info["displacement_verification"] = "calculix-dat-rounding-intervals"
-    return info["mesh_volume_m3"]*row["profile"]["density"]
+    return actual["mass_kg"]
 
 
 def study(args):
@@ -131,9 +166,12 @@ def study(args):
     folder = mesh_solid(mesh_request(row, args.size_mm), args.output, cad_file=root/row["file"],
                         expected_cad_sha256=row["sha256"], timeout_s=args.timeout)
     mesh = SolidMesh.model_validate_json((folder/"mesh.json").read_text(encoding="utf-8"))
-    mass = verify_mesh(mesh, row)
+    from .print_measurements import observations
+    integrated = {}
+    mass = verify_mesh(mesh, row, details=integrated)
     result = dict(part=name, mesh=str(folder/"mesh.json"), elements=len(mesh.tetrahedra),
                   sha256=row["sha256"], cad_mass_kg=row["mass_kg"], mesh_mass_kg=mass,
+                  mesh_properties=integrated, scale_observations=observations(root, row),
                   cg_m=row["cg_m"], inertia_kg_m2=row["inertia_kg_m2"],
                   assumption="Bonded isotropic solid screening only. No printed-strength qualification.")
     if solve:

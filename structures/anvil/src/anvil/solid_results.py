@@ -64,7 +64,9 @@ def solid_result(case, raw, *, element_materials=None, prescribed=None,
     if stiffness_pa is not None:
         if element_materials is not None:
             raise SolveError("Specify either one constant stiffness or per-element materials.")
-        matrices = [stiffness_pa] * ne
+        if stiffness_pa.shape not in ((6, 6), (ne, 6, 6)) or not np.isfinite(stiffness_pa).all():
+            raise SolveError("Invalid print stiffness field.")
+        matrices = [stiffness_pa]*ne if stiffness_pa.ndim == 2 else stiffness_pa
     else:
         matrices = ([elasticity(m) for m in element_materials] if element_materials is not None
                     else [elasticity(case.material)] * ne)

@@ -24,7 +24,7 @@ def fixture(folder):
     return data
 
 
-def test_read_and_mesh(tmp_path):
+def test_read_and_mesh(tmp_path, monkeypatch):
     fixture(tmp_path)
     row = read_printed(tmp_path)["Wing.Web"]
     request = mesh_request(row)
@@ -32,6 +32,9 @@ def test_read_and_mesh(tmp_path):
     assert request.cad_mesh_profile == "thin_features"
     mesh = SimpleNamespace(provenance=dict(cad_sha256=row["sha256"], geometry=request.model_dump(),
                                            cad_volume_m3=1e-6, mesh_volume_m3=1.01e-6))
+    mesh.nodes = [(0., 0., 0.), (.3, .1, .2)]
+    monkeypatch.setattr("anvil.printed_cad.mesh_properties",
+                        lambda mesh, density: dict(volume_m3=1.01e-6, mass_kg=.00101, cg_m=row["cg_m"]))
     assert verify_mesh(mesh, row) == pytest.approx(.00101)
     assert mesh.provenance["displacement_verification"] == "calculix-dat-rounding-intervals"
     mesh.provenance["mesh_volume_m3"] *= 2
@@ -47,8 +50,12 @@ def test_print_verification_preserves_raw_error_and_rejects_bad_strain(tmp_path)
     root = Path(__file__).parent/"fixtures/solid_native"
     case = SolidCase.model_validate_json((root/"request.json").read_text())
     row = fixture(tmp_path)["parts"][0]
+    from anvil.printed_cad import mesh_properties
+    props = mesh_properties(case.mesh, row["profile"]["density"])
+    v = props["volume_m3"]
+    row.update(cg_m=props["cg_m"], volume_mm3=v*1e9)
     case.mesh.provenance.update(cad_sha256=row["sha256"], geometry={"step_units": "mm"},
-                                cad_volume_m3=1.e-6, mesh_volume_m3=1.e-6)
+                                cad_volume_m3=v, mesh_volume_m3=v)
     verify_mesh(case.mesh, row)
     raw = read_native_solid(case, root/"native")
     result = solid_result(case, raw)
