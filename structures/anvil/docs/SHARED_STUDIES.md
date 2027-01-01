@@ -16,6 +16,17 @@ The input maps each affected member name to a complete card document. Use the sa
 
 Straight C3D10 substitutions integrate the degree-two stiffness and consistent mass loads across planar ply cuts using second barycentric moments. The tests cover the isotropic limit, a two-modulus laminate under prescribed quadratic displacement, consistent force and a FOUNDRY rebuild with a density change. Flat laminate substitutions remain static trials with zero transverse Poisson coupling. Use C3D4 for ply failure recovery. The signed ply limits must match the source revision. Use the exact pinned material revision for an S–N curve on a FOUNDRY member. Extrapolation remains disabled.
 
+## Sizing and traceability
+
+In Strength, select a member rebuilt from an embedded FOUNDRY card and choose
+**FOUNDRY yield**. Only a yield strength recorded in Pa with basis design_allowable
+is accepted by that control. A manual yield value stays available as a screening
+input. Imported criteria must match the original card, revision and evidence.
+Reports retain calculated margins and mesh trends alongside blocking reasons.
+Physical correlation remains a separate decision. No numerical check grants
+sizing approval. Near-zero fixed-probe comparisons use absolute numerical floors
+of 1e-12 m and 1e-6 Pa. Review those floors for the scale of a new benchmark.
+
 ## Case envelopes
 
 For each combination, compare the mechanical contribution, optional fixed pressure contribution, summed external wrench, inertia relief when selected, final applied wrench, reactions and six-component closure at the same origin. Forces are in N, moments in N m. The governing case and cell stay with the member quantity. Neither a combination nor an envelope predicts trim. A mechanical-only baseline can run without a WHISPER installation.

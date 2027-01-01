@@ -84,7 +84,9 @@ def sample(view, focus):
                 peak_pa=float(stresses.max()))
 
 
-def diagnose(rows, tolerance):
+def diagnose(rows, tolerance, *, displacement_floor_m=1.e-12, stress_floor_pa=1.e-6):
+    if not all(np.isfinite(v) and v >= 0 for v in (displacement_floor_m, stress_floor_pa)):
+        raise ValueError("Use nonnegative absolute resolution thresholds.")
     if len(rows) != 3 or not 0 < tolerance <= 1.:
         raise ValueError("Use three meshes and a positive relative change limit.")
     warnings, changes = [], []
@@ -96,6 +98,9 @@ def diagnose(rows, tolerance):
             left, right = np.asarray(a[key]), np.asarray(b[key])
             denom = np.linalg.norm(right)
             value = float(np.linalg.norm(left-right)/denom) if denom else None
+            floor = displacement_floor_m if key == "point_displacement_m" else stress_floor_pa
+            if key != "volume_m3" and max(np.linalg.norm(left), denom) <= floor:
+                value = 0.
             delta[key] = value
             if value is None or value > tolerance:
                 warnings.append("Review "+dict(rms_pa="regional RMS stress", peak_pa="regional peak stress",
@@ -116,6 +121,8 @@ def diagnose(rows, tolerance):
             change["peak_shift_mm"] = float(np.linalg.norm(np.subtract(
                 a["peak_centre_mm"], b["peak_centre_mm"])))
             change["p95_pa"] = abs(a["p95_pa"]/b["p95_pa"]-1.) if b["p95_pa"] > 0 else None
+            if max(abs(a["p95_pa"]), abs(b["p95_pa"])) <= stress_floor_pa:
+                change["p95_pa"] = 0.
             if change["p95_pa"] is None or change["p95_pa"] > tolerance:
                 warnings.append("Review volume-weighted 95th percentile stress.")
             if change["peak_shift_mm"] > a["median_edge_mm"]:
