@@ -85,7 +85,7 @@ def strain(view, case, temperature):
     return out
 
 
-def surfaces(view, case):
+def surfaces(view, case, *, preview=None):
     x, cells = view["x"], view["cells"]
     members = {b["name"]: b for b in view["preview"]["data"]["bodies"]}
     seen, result = set(), []
@@ -106,7 +106,7 @@ def surfaces(view, case):
             raise ValueError("No exposed plane matched, or the selected surface overlaps another entry.")
         seen.update(keys)
         from .surface_masks import exposed
-        indices, p, area = exposed(view, item, faces, axis, sign, TRI_Q)
+        indices, p, area = exposed(view, item, faces, axis, sign, TRI_Q, preview)
         row = np.column_stack((p*(2*p-1), 4*p*np.roll(p, -1, axis=1))) if faces.shape[1] == 6 else p
         N = sparse.csr_matrix((row.ravel(), indices.ravel(), np.arange(0, row.size+1, row.shape[1])),
                               shape=(len(row), len(x)))

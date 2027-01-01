@@ -248,6 +248,9 @@ class Studies(Q.QWidget):
         self.choose()
 
     def clear(self, *_):
+        if getattr(self,"has_film",False):
+            self.host.plot.remove_actor("film-preview")
+            self.has_film=False
         self.record = None
         self.save.setEnabled(False)
         self.printable.setEnabled(False)
@@ -315,6 +318,13 @@ class Studies(Q.QWidget):
                 widget.setMaximumHeight(140)
                 widget.textChanged.connect(self.clear)
                 read = lambda w=widget: json.loads(w.toPlainText())
+                if name in ("surfaces","readings"):
+                    from . import surface_editor
+                    self.form.addRow(surface_editor.button(self,name,widget))
+                    if name=="surfaces":
+                        preview=Q.QPushButton("Preview exposed area")
+                        preview.clicked.connect(lambda:surface_editor.show_film(self))
+                        self.form.addRow(preview)
                 if name in ("foundry", "sections"):
                     button = Q.QPushButton("Assign to member…")
                     button.clicked.connect(lambda _, k=name, w=widget: self.assign(k, w))

@@ -119,3 +119,15 @@ uncertainty_w_k. The comparison adds absolute measurement uncertainty to
 absolute prediction error before applying the limits. Interpolation uses the
 named member's element and shape functions. Manufactured input is for software
 verification only. This check does not substitute for the Elmer reference.
+
+## Check the selected area
+
+Use Edit surfaces in table to set member, signed outward normal, plane in
+mm, ambient K, film coefficient and emissivity. Preview exposed area draws
+the same clipped triangles used by the thermal quadrature. Opposite coplanar
+members mask each other. A concealed interface cannot receive external film.
+The sensor table accepts installed XYZ in mm, step, K and uncertainty in K.
+Raw JSON stays available. Face joints and pressure footprints have matching
+editors. On the retained pressure view the outline marks the declared
+rectangle for the displayed marker and the fill is the transferred wall.
+Undeclared wall areas stay unverified.

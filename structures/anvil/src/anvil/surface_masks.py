@@ -109,7 +109,7 @@ def check_regions(footprints, markers):
         past.append(item)
 
 
-def exposed(view, item, faces, axis, sign, rule):
+def exposed(view, item, faces, axis, sign, rule, preview=None):
     """Clip coincident opposite member skins, then integrate in the parent basis."""
     from .fitted_pressure import boundary, normal
     x = view["x"]
@@ -128,6 +128,8 @@ def exposed(view, item, faces, axis, sign, rule):
     uv = np.delete(x[faces[:, :3]], axis, axis=2)
     points, weights = map(np.asarray, zip(*rule))
     if not masks:
+        if preview is not None:
+            preview.append(x[faces[:, :3]])
         return (np.repeat(faces, len(rule), axis=0), np.tile(points, (len(faces), 1)),
                 np.outer(normal(x[faces[:, :3]])[1], weights*2).ravel())
     masks = np.vstack(masks)
@@ -144,6 +146,8 @@ def exposed(view, item, faces, axis, sign, rule):
                 if a > 1.e-18:
                     coords = np.linalg.solve((parent[1:]-parent[0]).T, (tri-parent[0]).T).T
                     values.append(points@np.column_stack((1-coords.sum(axis=1), coords)))
+                    if preview is not None:
+                        preview.append(np.insert(tri,axis,item.position_mm*.001,axis=1)[None])
                     owners.append(i)
                     areas.append(a)
     if not owners:
