@@ -14,6 +14,13 @@ from test_valinor_study import solved
 @pytest.mark.skipif(os.getenv("ANVIL_QT_TEST") != "1", reason="requires desktop dependencies")
 @pytest.mark.parametrize("key, settings, field", [
     ("thermal", inputs(steps=3), "step_s"),
+    ("environment", inputs(steps=2, curves={}, surfaces=[
+        dict(member="A", normal="-X", position_mm=0., ambient_k=290., film_w_m2k=100., emissivity=.8)]),
+        "step_s"),
+    ("loaded_sweep", dict(count=5, damping_ratio=.02, prestress_factor=1.,
+                          excitation=[[0., 1., 0.], [50., .1, 45.]]), "prestress_factor"),
+    ("pulse", dict(count=5, damping_ratio=.02, prestress_factor=1., step_s=.00001,
+                   multipliers=[0., 1., 0.]), "prestress_factor"),
     ("vibration", dict(count=5, damping_ratio=.02, scale=1., frequencies_hz=[0., 10., 20.]), "scale"),
 ])
 def test_project_study_controls(tmp_path, solved, key, settings, field):

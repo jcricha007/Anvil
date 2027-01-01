@@ -13,7 +13,14 @@ PACK = ROOT/"structures"/"anvil"
 
 def selection(args):
     modules = ["wing_reference", "wing_series", "fitted_correlation", "fitted_handoff",
-               "fitted_heat", "fitted_vibration"]
+               "fitted_faces", "fitted_heat", "fitted_vibration", "fitted_dynamics",
+               "fitted_environment::test_film_analytic", "fitted_environment::test_radiation_balance_and_derivative",
+               "fitted_environment::test_integrated_capacity_and_expansion",
+               "fitted_environment::test_recover_transient_thermal_stress", "fitted_environment::test_bad_surface_table"]
+    if os.environ.get("ANVIL_CALCULIX_EXECUTABLE"):
+        modules.append("fitted_environment::test_calculix_field")
+    if os.environ.get("ANVIL_ELMER_EXECUTABLE"):
+        modules.append("fitted_environment::test_elmer_field")
     if args.foundry:
         modules += ["layer_moments", "fitted_identity"]
     else:
@@ -22,7 +29,8 @@ def selection(args):
                     "fitted_identity::test_load_identity_and_balance"]
     if args.whisper:
         modules += ["pressure_exchange", "su2_pressure_scaling", "pressure_workflow", "whisper_exchange",
-                    "fitted_bridge", "fitted_flight", "wing_pressure"]
+                    "fitted_bridge", "fitted_flight", "wing_pressure", "whisper_guard",
+                    "fitted_feedback", "fitted_flights", "pressure_campaign_runs"]
     if args.valinor:
         modules += ["study_workflows"]
         if args.whisper:

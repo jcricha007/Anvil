@@ -86,6 +86,26 @@ def test_complete_and_replay(tmp_path):
     assert guard.inspect_pressure(target) == packet
 
 
+def test_busy_output_is_retried_without_overwriting(tmp_path, monkeypatch):
+    target = tmp_path/"capture"
+    attempts = []
+    def publish():
+        attempts.append(1)
+        if len(attempts) == 1:
+            error = PermissionError("temporarily busy")
+            error.winerror = 5
+            raise error
+        return "done"
+    monkeypatch.setattr(guard, "sleep", lambda seconds: None)
+    assert guard._publish(publish, target, lambda: None) == "done"
+    assert len(attempts) == 2
+    attempts.clear()
+    target.mkdir()
+    with pytest.raises(PermissionError):
+        guard._publish(publish, target, lambda: None)
+    assert len(attempts) == 1
+
+
 def test_vector_history_and_nonfinite():
     header = b"# Time (pressure_x pressure_y pressure_z) viscous_x\n"
     data = header+b"1 (1 0 0) 0\n2 (1 0 0) 0\n"

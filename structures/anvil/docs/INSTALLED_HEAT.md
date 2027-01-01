@@ -16,7 +16,7 @@ The [solver](../src/anvil/fitted_heat.py) uses consistent capacity and source in
 
 Thermal strains use the current temperature relative to the stress-free reference. The calculation solves only the incremental displacement caused by expansion with the original mechanical supports and linear joints. Review principal stresses as well as von Mises, especially under multiaxial restraint. The history records the largest sampled integration-point von Mises stress at each step. The viewport shows final member summaries. Do not add scalar peaks to a mechanical stress result.
 
-This model assumes isotropic constant properties and small displacements. It omits thermal mass from lumped equipment, contact opening, radiation, convection, flow heating and temperature-dependent strength. Use a restrained assembly with fixed connection sites. Floating pins and moving attachments require separate modeling. Review interpolation overshoot and refine the mesh and time step before interpreting local values.
+The basic conduction study assumes isotropic constant properties and small displacements. Select the separate surface heat transfer study below for convection, radiation or thermal property tables. Both omit thermal mass from lumped equipment, contact opening, flow heating and temperature-dependent strength. Use a restrained assembly with fixed connection sites. Floating pins and moving attachments require separate modeling. Review interpolation overshoot and refine the mesh and time step before interpreting local values.
 
 ## Convection, radiation and thermal tables
 

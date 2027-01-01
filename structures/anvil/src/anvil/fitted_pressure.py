@@ -107,7 +107,7 @@ class Surface(FaceIndex):
         super().__init__(x, cells, selected)
 
 
-def transfer(packet, x, t, bodies, *, targets=(), gap=.0005, cosine=.5, origin=(0., 0., 0.)):
+def transfer(packet, x, t, bodies, *, targets=(), gap=.0005, cosine=.5, origin=(0., 0., 0.), collect=None):
     from .fitted_elasticity import wrench
     from .fitted_links import affine
     if (packet["format"] != "whisper-pressure-surface" or packet["units"] != "SI"
@@ -187,6 +187,7 @@ def transfer(packet, x, t, bodies, *, targets=(), gap=.0005, cosine=.5, origin=(
             f = df[mask]
             np.add.at(force, faces.ravel(), (w[:, :, None]*f[:, None, :]).reshape(-1, 3))
             offset = np.linalg.norm(hit-p[mask], axis=1) > 1.e-12
+            delta = None
             if offset.any():
                 limit = gap+np.linalg.norm(np.ptp(x[nodes], axis=0))
                 a = affine(x, nodes, p[mask][offset], limit, tree=tree)
@@ -194,6 +195,8 @@ def transfer(packet, x, t, bodies, *, targets=(), gap=.0005, cosine=.5, origin=(
                 delta = a-b
                 force += delta.T@f[offset]
                 base[offset] += delta@probe
+            if collect is not None:
+                collect(p[mask], normals[mask], pa[mask], da[mask], faces, w, offset, delta)
             work += float((base*f).sum())
     mapped = wrench(x, force, origin)
     errors = dict(force=float(np.linalg.norm(np.subtract(reference["force_n"], mapped["force_n"]))/scale),
