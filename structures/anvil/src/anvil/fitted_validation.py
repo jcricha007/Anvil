@@ -72,7 +72,7 @@ class Reading(Record):
     tolerance_mm: FiniteFloat = Field(gt=0.)
 
 
-def locate_sensor(view, b, r):
+def locate_sensor(view, b, r, *, scalar=False):
     """Locate a sensor once for any number of fields on this mesh."""
     ids = view["cells"][b["first"]:b["stop"]]
     target = np.array([r.x_mm, r.y_mm, r.z_mm])*.001
@@ -92,7 +92,7 @@ def locate_sensor(view, b, r):
     axis = "XYZ".index(r.axis)
 
     def evaluate(field):
-        values = [float(w@field[cell, axis])*1000 for cell, w in samples]
+        values = [float(w@field[cell]) if scalar else float(w@field[cell, axis])*1000 for cell, w in samples]
         if not np.isfinite(values).all() or np.ptp(values) > 1.e-6:
             raise ValueError("Sensor outside its member or ambiguous at an interface / "+r.sensor)
         return float(np.mean(values))
