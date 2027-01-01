@@ -46,6 +46,8 @@ def surface_grid(mesh, result=None, scale=0.0):
         surface.cell_data["ip_peak_von_mises_pa"] = np.max(
             result["ip_von_mises_pa"], axis=1
         )[elements]
+        for name, values in result.get("print_strength", {}).get("element_peaks", {}).items():
+            surface.cell_data[name] = np.asarray(values)[elements]
     return surface
 
 

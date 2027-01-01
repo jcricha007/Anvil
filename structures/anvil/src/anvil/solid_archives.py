@@ -173,10 +173,18 @@ def copy_solid_run(directory, output):
             shutil.rmtree(stage)
 
 
+def read_for_export(directory):
+    root = Path(directory)
+    if not root.is_symlink() and _json(_bytes(root / "run.json", 128*1024), "run.json").get("kind") == "printed_static_run":
+        from .print_strength import reopen
+        return reopen(directory)
+    return read_solid_run(directory)
+
+
 def export_solid_csv(directory, output):
     import csv
 
-    loaded = read_solid_run(directory)
+    loaded = read_for_export(directory)
     parent = Path(output).resolve()
     src = loaded["directory"].resolve()
     if parent == src or src in parent.parents:
@@ -254,6 +262,13 @@ def export_solid_csv(directory, output):
                         *r["ip_principal_pa"][e][q],
                     ]
                 )
+    if "print_strength" in r:
+        peaks = r["print_strength"]["element_peaks"]
+        with (folder / "printed-limits.csv").open("w", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["element_id_zero_based", "print_utilization", "interlayer_utilization"])
+            for i, pair in enumerate(zip(peaks["print_utilization"], peaks["interlayer_utilization"])):
+                writer.writerow([i, *pair])
     (folder / "README.txt").write_text(
         "SI units. nodes.csv stress is native extrapolated/averaged nodal stress. integration-points.csv contains unaveraged native C3D10 Gauss-point stress. IDs refer to request.json.\n",
         encoding="utf-8",

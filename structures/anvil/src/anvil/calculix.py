@@ -31,7 +31,7 @@ def require_pyccx():
         ) from exc
 
 
-def render_solid_deck(case):
+def render_solid_deck(case, *, stiffness_pa=None):
     c = SolidCase.model_validate(case)
     require_pyccx()
     from pyccx.core import NodeSet, ElementSet
@@ -50,12 +50,23 @@ def render_solid_deck(case):
     lines += [
         NodeSet("ALLN", range(1, len(c.mesh.nodes) + 1)).writeInput(),
         ElementSet("ALLE", range(1, len(c.mesh.tetrahedra) + 1)).writeInput(),
-        "*MATERIAL, NAME=ISOTROPIC",
-        "*ELASTIC",
-        f"{c.material.young_modulus_pa:.12e}, {c.material.poisson_ratio:.12e}",
-        "*SOLID SECTION, ELSET=BODY, MATERIAL=ISOTROPIC",
-        "*BOUNDARY",
     ]
+    if stiffness_pa is None:
+        lines += [
+            "*MATERIAL, NAME=ISOTROPIC",
+            "*ELASTIC",
+            f"{c.material.young_modulus_pa:.12e}, {c.material.poisson_ratio:.12e}",
+            "*SOLID SECTION, ELSET=BODY, MATERIAL=ISOTROPIC",
+        ]
+    else:
+        # CalculiX *ELASTIC, TYPE=ANISO uses upper triangle by column
+        # in 11,22,33,12,13,23 order. ANVIL uses 12,23,31 for shear.
+        order = [0, 1, 2, 3, 5, 4]
+        values = [stiffness_pa[i, j] for k, j in enumerate(order) for i in order[:k+1]]
+        lines += ["*MATERIAL, NAME=PRINT", "*ELASTIC, TYPE=ANISO"]
+        lines += [", ".join(f"{v:.12e}" for v in values[i:i+8]) for i in (0, 8, 16)]
+        lines.append("*SOLID SECTION, ELSET=BODY, MATERIAL=PRINT")
+    lines.append("*BOUNDARY")
     lines += [f"{s.node+1}, {d}, {d}, 0" for s in c.supports for d in s.dofs]
     lines += ["*STEP", "*STATIC", "1., 1., 1.e-6, 1."]
     # Quadratic consistent surface forces include negative/zero corner weights.

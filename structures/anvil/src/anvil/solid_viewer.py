@@ -45,13 +45,15 @@ def solid_grid(case, result=None):
         grid.cell_data["ip_peak_von_mises_pa"] = np.max(
             result["ip_von_mises_pa"], axis=1
         )
+        for name, values in result.get("print_strength", {}).get("element_peaks", {}).items():
+            grid.cell_data[name] = values
     return grid
 
 
 def export_solid_vtu(directory, output):
-    from .solid_archives import read_solid_run
+    from .solid_archives import read_for_export
 
-    loaded = read_solid_run(directory)
+    loaded = read_for_export(directory)
     p = Path(output).resolve()
     src = loaded["directory"].resolve()
     if p == src or src in p.parents:

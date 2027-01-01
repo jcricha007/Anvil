@@ -6,6 +6,36 @@ See the [current build plan](structures/anvil/docs/BUILD_PLAN.md) and [capabilit
 
 For a reproducible structural example, start with the [four-member wing](structures/anvil/docs/WING_REFERENCE.md). Open a solved case under **Loads and CFD → HELIX installed assembly → Studies** to review [vibration](structures/anvil/docs/INSTALLED_VIBRATION.md), [thermal response](structures/anvil/docs/INSTALLED_HEAT.md), [joint measurements](structures/anvil/docs/FIXTURE_CORRELATION.md) or an optional [WHISPER pressure contribution](structures/anvil/docs/INSTALLED_PRESSURE.md).
 
+## Printed HELIX components
+
+Choose **Geometry → HELIX printed CAD** and open `printed.json` beside its STEP files. Select one component. The preview displays the manufacturing settings and installed position. Generate a **Thin features** mesh, check its mass against CAD, enter reviewed elastic data, and select supports and loads as for other solid studies. Use the full deposited material density. The STEP already contains the voids.
+
+Open the same kit with `python run_anvil.py --open printed.json`. For a headless mesh and mass check, use `python run_anvil.py --cli mesh-printed printed.json --part Wing.Web --size-mm 0.65` with your own component name and mesh size. To run a CalculiX screening case, add all three parameters `--young-gpa`, `--poisson` and `--cantilever-n`, each followed by its value. This clamps the minimum X face and distributes the signed Z force over the maximum X face. Both faces must be planar. Use the workbench for other loads. The JSON response gives the run folders and mass comparison.
+
+The kit binds each printed profile, mass properties and slice evidence to the STEP. Changing the STEP or its record requires a new export. The reader checks millimetres, density, aggregate CG and central inertia, then checks CAD and mesh volumes. Mesh limits still apply. Check convergence across each thin wall. This workflow uses one bonded component. Aircraft joints and restraints from a separate assembly require their own study.
+
+### Directional print screening
+
+1. Open the kit, generate the mesh, then select **Setup → Save print card template**. This creates a blank JSON card tied to the selected STEP and its HELIX print assignment. Fill in the property source and the applicable print and test conditions. Use properties for deposited material. Applying bulk low-infill coupon properties to explicitly modeled webs can count the voids twice.
+2. Supply three values in every array. Use positive magnitudes and MPa for all moduli and limits. Supply `poisson` as dimensionless signed ratios. Each pair ij denotes transverse contraction j under uniaxial tension i. The reciprocal terms follow from symmetric compliance. The card must give positive definite compliance.
+3. Use `axis1_deg` to define material axis 1 counterclockwise from printer X in the XY bed plane. Axis 2 is perpendicular in the bed and axis 3 follows build Z. HELIX rotates the aircraft about X, Y and Z in that order. Use a tested effective direction for this print process. The solver never infers it from the infill angle.
+4. Assign supports, loads and a CalculiX 2.23 executable. Use **Static** and **Solve with print card**. The directional calculation uses the card in place of the regular isotropic material controls. Ordinary Solve still requires isotropic inputs.
+5. Inspect **Print utilization** and **Interlayer utilization**. The plots show the largest ratio of stress demand to the corresponding limit at any of the four Gauss points of each tetrahedron. Values above one exceed an input limit. The inspector gives the controlling mode and one-based native element and point. The JSON includes aircraft coordinates in mm and reserve factors. CSV uses zero-based element indices. Open a checked run to recompute the results from its native output.
+
+| Card fields | Array order |
+| --- | --- |
+| `young_mpa`, `tension_mpa`, `compression_mpa` | 1, 2, 3 |
+| `poisson`, `shear_modulus_mpa`, `shear_limit_mpa` | 12, 13, 23 |
+
+For a headless cantilever, use `mesh-printed` with `--print-card card.json --cantilever-n -1` and omit the isotropic options. For custom loads, use an existing SolidCase request for the matching mesh. Both commands use the same bounded solver and physical checks as the desktop.
+
+```powershell
+python run_anvil.py --cli solve-print printed.json request.json card.json --executable $ccx
+python run_anvil.py --cli inspect-print $runFolder
+```
+
+Solver consistency and strength limits are separate. Check `print_strength.limit_exceeded` even when the solver succeeds. The screen checks opening, compression and both sliding directions independently. One orthotropic frame covers the entire solid. Local road turns, mixed-mode interaction, growth of interlayer cracks and process defects are outside the model. Confirm material applicability, print orientation, loads and mesh convergence before interpreting peaks.
+
 ## Start on Windows
 
 Use 64-bit CPython 3.12 with Tk. Open PowerShell in the repository root and create an environment for this checkout.

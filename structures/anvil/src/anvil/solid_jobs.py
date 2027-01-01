@@ -62,6 +62,11 @@ def solid_worker(messages, action, request, root, options):
                     ),
                     "units": request.units,
                 }
+        elif action == "print-static":
+            from .print_strength import solve, reopen
+
+            path = solve(request, root, **options)
+            value = reopen(path)
         elif action == "thermoelastic":
             from .thermoelastic_solids import solve_thermoelastic
             from .thermoelastic_review import ThermoelasticReview
