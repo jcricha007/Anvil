@@ -6,6 +6,10 @@ import math
 def layers(data):
     result = data["results"]
     kind = data["study"]
+    if kind in ("loaded_sweep", "pulse"):
+        peak = result["largest_sample"]
+        label = f'{peak["hz"]:.6g} Hz' if kind == "loaded_sweep" else f'{peak["time_s"]:.6g} s'
+        return {f'Dynamic / {label} / peak [mm]': peak["members_mm"]}
     if kind == "pressure_balance":
         return {f"Load audit / {key} motion [mm]": result[key]["member_motion_mm"]
                 for key in ("mechanical", "pressure", "combined")}

@@ -148,9 +148,25 @@ def spectrum(K, action, count):
         yield 1./float(vals[i]), mode, residual
 
 
-def run(view, settings, progress, *, buckling=False, collect=None):
+def run(view, settings, progress, *, buckling=False, collect=None, prestress=0., tangent=None):
     count = Options.model_validate(settings).count
     K, free = system(view)
+    if prestress:
+        if buckling or not np.isfinite(prestress):
+            raise ValueError("Select a finite preload for the modal study only.")
+        progress("Adding initial stress from the installed equilibrium")
+        # The buckling operator stores minus the geometric stiffness.
+        K = K-prestress*assemble(view, True, len(free))
+    if tangent is not None:
+        try:
+            tangent(K, free)
+        except ValueError as exc:
+            raise ValueError("Loaded tangent is unstable or ill-conditioned. Reduce preload.") from exc
+    elif prestress:
+        try:
+            factor(K[free][:, free])
+        except ValueError as exc:
+            raise ValueError("Loaded tangent is unstable or ill-conditioned. Reduce preload.") from exc
     progress("Building initial-stress stiffness" if buckling else "Integrating consistent mass")
     metric = assemble(view, buckling, len(free))
     equipment = [] if buckling else list(equipment_rows(view, len(free)))
