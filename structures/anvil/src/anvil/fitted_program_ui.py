@@ -162,7 +162,13 @@ def definitions(review):
             "displacement and a reference length. This is a sensitivity study without live CFD. "
             "A positive slope resists outward movement. The displacement limit is 0.1% of length.",
             [("length_mm", "Reference length [mm]", float), ("slope_pa_m", "Pressure slope [Pa/m]", float),
+             ("decision_limit_mm","Peak wall limit [mm], optional","optional_mm"),
              ("relaxation", "Relaxation (0, 1]", float), ("max_iterations", "Iteration limit", 30)])
+        choices["retained_flights"] = ("Compare retained flights",
+            "Choose a comparison plan containing this exact preview.", [("plan_file","Flight plan",str)])
+        choices["wall_replay"] = ("Replay WHISPER wall exchange",
+            "Choose the exchange plan for this preview. Replays retained replies without starting CFD.",
+            [("plan_file","Exchange plan",str)])
         choices["pressure_balance"] = ("WHISPER load audit",
             "Replay the retained wall evidence and isolate mechanical and pressure loads. "
             "Check the marker transfers, signed reactions and nodal displacement sum on this restrained assembly.", [])
@@ -320,7 +326,14 @@ class Studies(Q.QWidget):
             else:
                 widget = Q.QLineEdit()
                 widget.textChanged.connect(self.clear)
-                if spec == "xyz":
+                if name == "plan_file":
+                    choose = Q.QPushButton("Choose saved plan")
+                    choose.clicked.connect(lambda _, w=widget: w.setText(
+                        Q.QFileDialog.getOpenFileName(self,"Retained plan","","JSON (*.json)")[0] or w.text()))
+                    self.form.addRow(choose)
+                if spec == "optional_mm":
+                    read = lambda w=widget: float(w.text()) if w.text().strip() else None
+                elif spec == "xyz":
                     widget.setPlaceholderText("X, Y, Z")
                     read = lambda w=widget: [float(v) for v in w.text().replace(",", " ").split()]
                 elif isinstance(spec, int):
@@ -339,15 +352,17 @@ class Studies(Q.QWidget):
         if index < 0 or digest(data) != receipt["sha256"]:
             raise ValueError("Unknown or changed installed review.")
         self.kind.setCurrentIndex(index)
-        legacy = (data["study"] in ("pulse", "loaded_sweep")
-                  and set(self.fields)-set(data["inputs"]) == {"modal_damping"}
+        options = {"pulse":"modal_damping", "loaded_sweep":"modal_damping",
+                   "fatigue":"lower_cycles", "feedback":"decision_limit_mm"}
+        legacy = (data["study"] in options
+                  and set(self.fields)-set(data["inputs"]) == {options[data["study"]]}
                   and set(data["inputs"]) <= set(self.fields))
         if not legacy and set(data["inputs"]) != set(self.fields):
             raise ValueError("Saved inputs require a different version of the study controls.")
         for name, value in data["inputs"].items():
             widget = self.widgets[name]
             if isinstance(widget, Q.QLineEdit):
-                widget.setText(", ".join(map(str, value)) if isinstance(value, list) else str(value))
+                widget.setText(", ".join(map(str, value)) if isinstance(value, list) else "" if value is None else str(value))
             elif isinstance(widget, Q.QPlainTextEdit):
                 widget.setPlainText(value if isinstance(value, str) else json.dumps(value, indent=2))
             elif isinstance(widget, Q.QComboBox):
@@ -359,9 +374,9 @@ class Studies(Q.QWidget):
             else:
                 widget.table.setRowCount(len(value))
                 for i, row in enumerate(value):
-                    values = [row[k] for k in widget.keys] if isinstance(row, dict) else row
+                    values = [row.get(k) if k=="f12_normalized" else row[k] for k in widget.keys] if isinstance(row, dict) else row
                     for j, item in enumerate(values):
-                        widget.table.setItem(i, j, Q.QTableWidgetItem(str(item)))
+                        widget.table.setItem(i, j, Q.QTableWidgetItem("" if item is None else str(item)))
         if digest({k: read() for k, read in self.fields.items()}) != digest(data["inputs"]):
             raise ValueError("Reopened controls cannot represent the recorded inputs.")
         self.accept(receipt)

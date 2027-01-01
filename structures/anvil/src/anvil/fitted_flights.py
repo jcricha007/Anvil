@@ -13,9 +13,11 @@ from .fitted_flight import packets
 from .fitted_pressure_review import run as audit
 from .fitted_study import study
 from .models import Record
+from .flight_controls import Controls, validate_controls, check_flow
 
 
 class Entry(Record):
+    controls: Controls | None = None
     label: str = Field(min_length=1, max_length=80)
     condition: str = Field(min_length=1, max_length=256)
     directory: str = Field(min_length=1, max_length=2048)
@@ -23,7 +25,7 @@ class Entry(Record):
 
 
 class Plan(Record):
-    mode: Literal["envelope", "structure", "fluid"]
+    mode: Literal["envelope", "structure", "fluid", "domain"]
     cases: list[Entry] = Field(min_length=2, max_length=32)
 
     @model_validator(mode="after")
@@ -35,6 +37,7 @@ class Plan(Record):
         names = {c.condition.strip().casefold() for c in self.cases}
         if "" in names or len(names) != (len(self.cases) if self.mode == "envelope" else 1):
             raise ValueError("Use different conditions for an envelope and one condition for refinement.")
+        validate_controls(self.mode,self.cases)
         return self
 
 
@@ -66,10 +69,16 @@ def compare(plan, base, progress=print):
         # Compare one solver family at a time. Both mesh studies retain the input declaration.
         signatures.add(digest([recipe, routes, structural if plan.mode != "structure" else None,
                                pins if plan.mode == "structure" else None,
-                               surfaces if plan.mode == "envelope" else None]))
+                               surfaces if plan.mode in ("domain", "envelope") else None]))
         if len(signatures) != 1:
             raise ValueError("Mixed configuration, solver or fixed mesh. Isolate a single source of variation.")
-        varied.add(digest(structural if plan.mode == "structure" else surfaces if plan.mode == "fluid" else pins))
+        flow = None
+        if item.controls:
+            flow = check_flow(root,routes[0],setup.flight.reference_pa,item.controls)
+        if item.controls and plan.mode in ("domain","fluid"):
+            varied.add(item.controls.volume_mesh_sha256)
+        else:
+            varied.add(digest(structural if plan.mode == "structure" else surfaces if plan.mode == "fluid" else pins))
         record = audit(view, {}, progress)
         members = {}
         for b in data["bodies"]:
@@ -81,7 +90,8 @@ def compare(plan, base, progress=print):
                                  motion_mm=record["combined"]["member_motion_mm"][name])
         rows.append(dict(label=item.label, declared_condition=item.condition, preview_sha256=item.preview_sha256,
                          structural_mesh=structural, pressure_meshes=surfaces, routes=routes, packets=pins,
-                         source_runs=sources, members=members, **record))
+                         source_runs=sources, members=members, retained_flow=flow,
+                         controls=item.controls.model_dump(mode="json") if item.controls else None, **record))
     if len(varied) != len(rows):
         raise ValueError("Duplicate pressure or mesh in the requested comparison.")
     envelope = {}
@@ -91,7 +101,8 @@ def compare(plan, base, progress=print):
             case = max(rows, key=lambda r: r["members"][name][key])
             envelope[name][key] = dict(label=case["label"], value=case["members"][name][key])
     data = dict(mode=plan.mode, cases=rows, governing=envelope, flight_qualified=False,
-                condition_source="reviewer declaration", fixed_sha256=signatures.pop())
+                condition_source=("retained wind and reviewer controls" if plan.cases[0].controls
+                                  else "reviewer declaration"), fixed_sha256=signatures.pop())
     return dict(data=data, sha256=digest(data))
 
 
