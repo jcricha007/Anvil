@@ -98,7 +98,7 @@ def material_record(doc, original):
                 nu=props["poisson_ratio"]["value"], density_kg_m3=props["density"]["value"]), ref
 
 
-def run(view, settings, progress, *, assess=None):
+def run(view, settings, progress, *, assess=None, quadratic_recovery=False):
     select = Selection.model_validate(settings)
     data = view["preview"]["data"]
     bodies = {b["name"]: b for b in data["bodies"]}
@@ -107,7 +107,7 @@ def run(view, settings, progress, *, assess=None):
         raise ValueError("Assign each selected installed member exactly once by name.")
     x, t = view["x"], view["cells"]
     quadratic = t.shape[1] == 10
-    if quadratic and assess:
+    if quadratic and assess and not quadratic_recovery:
         raise ValueError("Ply failure recovery requires C3D4. Quadratic substitutions cover stiffness and mass.")
     from .fitted_quadratic import MASS_WEIGHTS
     rule = MASS_WEIGHTS if quadratic else np.full(4, .25)

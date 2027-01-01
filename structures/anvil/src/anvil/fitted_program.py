@@ -56,7 +56,7 @@ def run(view, request, progress):
         "thermal_check": "Signed probe errors and independent joint coupons with uncertainty bounds.",
         "environment": "Thermal stress only. Linear elasticity, constant contacts, exposed faces radiate to large surroundings.",
         "buckling": "Proportional solid stress with linear joints. Check mode and mesh sensitivity.",
-        "failure": "In-plane maximum stress by ply. No delamination or stiffness degradation.",
+        "failure": "In-plane maximum stress or supplied Tsai-Wu interaction by ply. No delamination or stiffness degradation.",
         "fatigue": "Fully reversed proportional equivalent amplitude. Linear Miner sum over supplied blocks.",
         "measurements": "Signed displacements in installed axes. Tolerances are supplied by the reviewer.",
         "benchmark": "Independent 10 mm cube, E = 2 GPa, zero Poisson ratio, 400 N axial traction."
