@@ -96,14 +96,14 @@ def test_busy_output_is_retried_without_overwriting(tmp_path, monkeypatch):
             error.winerror = 5
             raise error
         return "done"
-    monkeypatch.setattr(guard, "sleep", lambda seconds: None)
-    assert guard._publish(publish, target, lambda: None) == "done"
+    monkeypatch.setattr("anvil.fitted_publish.sleep", lambda seconds: None)
+    assert guard.publish_new(publish, target) == "done"
     assert len(attempts) == 2
     attempts.clear()
     target.mkdir()
-    with pytest.raises(PermissionError):
-        guard._publish(publish, target, lambda: None)
-    assert len(attempts) == 1
+    with pytest.raises(FileExistsError):
+        guard.publish_new(publish, target)
+    assert not attempts
 
 
 def test_vector_history_and_nonfinite():

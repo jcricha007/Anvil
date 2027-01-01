@@ -14,6 +14,7 @@ from .fitted_elasticity import body_forces, check, solve, tangent, wrench
 from .fitted_equipment import apply, validate_review
 from .fitted_links import joints
 from .fitted_mesh import generate, orient, regions
+from .fitted_publish import publish_new
 from .fitted_quadratic import MAX_NODES, upgrade, validate
 
 
@@ -189,7 +190,7 @@ def _prepare_case(kit_dir, settings, output, pressure_source, progress, mesher):
             data["setup"].pop("equipment")  # Preserve comparability with previous studies.
         pin = digest(data)
         _save(root/"preview.json", dict(data=data, sha256=pin))
-        root.rename(target)
+        publish_new(lambda: root.rename(target), target)
     return target, pin
 
 
@@ -261,7 +262,7 @@ def study(directory, *, solve_pin=None, progress=print, include_operators=False)
             pin = _write_array(stage, "displacement.npy", u)
             field = _write_array(stage, "von-mises.npy", stress[:, None])
             _save(stage/"report.json", dict(preview_sha256=solve_pin, displacement=pin, stress=field, result=report))
-            stage.rename(result)
+            publish_new(lambda: stage.rename(result), result)
     else:
         recorded = _array(result, "von-mises.npy", saved["stress"], np.float64, 1, len(t))
         if (recorded.shape != (len(t), 1) or not np.allclose(recorded[:, 0], stress, atol=1.e-5, rtol=1.e-8)

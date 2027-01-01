@@ -3,10 +3,11 @@ from math import isfinite
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
-from time import sleep
 
 from whisper import pressure_exchange as exchange
 from whisper.pressure_exchange import read_surface
+
+from .fitted_publish import publish_new
 
 
 def series(raw, name, required, checkpoint=lambda: None):
@@ -77,20 +78,6 @@ def pressure_from_run(directory, *args, **kwargs):
     return verify(directory, packet, kwargs.get("checkpoint", lambda: None))
 
 
-def _publish(operation, target, checkpoint):
-    """Allow short Windows directory sharing conflicts without replacing an existing bundle."""
-    for delay in (0., .05, .15, .4):
-        if delay:
-            sleep(delay)
-            checkpoint()
-        try:
-            return operation()
-        except PermissionError as exc:
-            if (getattr(exc, "winerror", None) not in (5, 32, 33) or delay == .4
-                    or target.exists() or target.is_symlink()):
-                raise
-
-
 def export_pressure(run, output, **kwargs):
     run, output = Path(run).absolute(), Path(output).absolute()
     if not (run/"whisper-evidence.json").is_file():
@@ -102,8 +89,8 @@ def export_pressure(run, output, **kwargs):
     checkpoint = kwargs.get("checkpoint", lambda: None)
     with TemporaryDirectory(dir=output.parent, prefix=".av-") as tmp:
         bundle = Path(tmp)/"p"
-        packet = _publish(lambda: exchange.export_pressure(run, bundle, **kwargs), bundle, checkpoint)
+        packet = publish_new(lambda: exchange.export_pressure(run, bundle, **kwargs), bundle, checkpoint)
         verify(bundle/"source", packet, checkpoint)
         checkpoint()
-        _publish(lambda: bundle.rename(output), output, checkpoint)
+        publish_new(lambda: bundle.rename(output), output, checkpoint)
         return packet
