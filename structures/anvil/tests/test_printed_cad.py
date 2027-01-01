@@ -33,9 +33,28 @@ def test_read_and_mesh(tmp_path):
     mesh = SimpleNamespace(provenance=dict(cad_sha256=row["sha256"], geometry=request.model_dump(),
                                            cad_volume_m3=1e-6, mesh_volume_m3=1.01e-6))
     assert verify_mesh(mesh, row) == pytest.approx(.00101)
+    assert mesh.provenance["displacement_verification"] == "calculix-dat-rounding-intervals"
     mesh.provenance["mesh_volume_m3"] *= 2
     with pytest.raises(ValueError, match="volume"):
         verify_mesh(mesh, row)
+
+
+def test_print_verification_preserves_raw_error_and_rejects_bad_strain(tmp_path):
+    from anvil.solid_results import solid_result
+    from anvil.calculix import read_native_solid
+    from anvil.solids import SolidCase
+    from pathlib import Path
+    root = Path(__file__).parent/"fixtures/solid_native"
+    case = SolidCase.model_validate_json((root/"request.json").read_text())
+    row = fixture(tmp_path)["parts"][0]
+    case.mesh.provenance.update(cad_sha256=row["sha256"], geometry={"step_units": "mm"},
+                                cad_volume_m3=1.e-6, mesh_volume_m3=1.e-6)
+    verify_mesh(case.mesh, row)
+    raw = read_native_solid(case, root/"native")
+    result = solid_result(case, raw)
+    assert result["passed"] and "kinematic_raw_relative" in result["precision_diagnostics"]
+    raw["ip_strain_tensor"][0][0][0] += .01
+    assert not solid_result(case, raw)["passed"]
 
 
 @pytest.mark.parametrize("change", ["units", "density", "stale", "cg", "path", "duplicate", "tensor"])

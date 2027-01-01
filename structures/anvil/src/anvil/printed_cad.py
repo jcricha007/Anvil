@@ -99,6 +99,10 @@ def verify_mesh(mesh, row):
             or not math.isclose(info["cad_volume_m3"], volume, rel_tol=1.e-4)
             or abs(info["mesh_volume_m3"]/volume-1) > .02):
         raise ValueError("Print identity or volume changed during meshing. Inspect units and refine.")
+    # CAD band detection sees periodic seams, but the straight interior webs
+    # of printed solids also amplify displacement rounding. Use the installed
+    # HELIX check on the validated study mesh. Keep the raw mesh archive intact.
+    info["displacement_verification"] = "calculix-dat-rounding-intervals"
     return info["mesh_volume_m3"]*row["profile"]["density"]
 
 
