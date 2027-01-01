@@ -117,9 +117,16 @@ def study(args):
     root = manifest if manifest.is_dir() else manifest.parent
     params = (args.young_gpa, args.poisson, args.cantilever_n)
     solve = any(v is not None for v in params)
-    if solve and (None in params or not args.cantilever_n):
+    card = None
+    if getattr(args, "print_card", None):
+        from .print_strength import read_card
+        card = read_card(args.print_card)
+        if (card.step_sha256 != row["sha256"] or not args.cantilever_n
+                or params[:2] != (None, None)):
+            raise ValueError("Use a matching print card and nonzero force without isotropic inputs.")
+    if solve and card is None and (None in params or not args.cantilever_n):
         raise ValueError("A screening solve needs --young-gpa, --poisson and nonzero --cantilever-n.")
-    if solve:
+    if solve and card is None:
         material = Material(young_modulus_pa=args.young_gpa*1.e9, poisson_ratio=args.poisson)
     folder = mesh_solid(mesh_request(row, args.size_mm), args.output, cad_file=root/row["file"],
                         expected_cad_sha256=row["sha256"], timeout_s=args.timeout)
@@ -134,6 +141,13 @@ def study(args):
         if not {"xmin", "xmax"} <= mesh.face_regions.keys():
             raise ValueError("No planar X end faces. Select actual supports and loads in the 3D workbench.")
         base = solid_preset(mesh, force_n=args.cantilever_n)
-        case = SolidCase.model_validate(dict(base.model_dump(), name="Printed "+name[:180], material=material))
-        result["solve"] = str(solve_solid(case, args.output, executable=args.executable, timeout_s=args.timeout))
+        if card is not None:
+            from .print_strength import PrintRequest, solve as directional, summary
+            request = PrintRequest(base=base, part=row, card=card)
+            result.update(summary(directional(request, args.output, executable=args.executable,
+                                               timeout_s=args.timeout)))
+            result["assumption"] = result["print_strength"]["scope"]
+        else:
+            case = SolidCase.model_validate(dict(base.model_dump(), name="Printed "+name[:180], material=material))
+            result["solve"] = str(solve_solid(case, args.output, executable=args.executable, timeout_s=args.timeout))
     return result

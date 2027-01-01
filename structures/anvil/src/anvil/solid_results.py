@@ -14,7 +14,7 @@ from .io import case_digest
 
 
 def solid_result(case, raw, *, element_materials=None, prescribed=None,
-                 checkpoint=lambda: None):
+                 stiffness_pa=None, checkpoint=lambda: None):
     from .calculix import CHECK_TOLERANCE
 
     checkpoint()
@@ -61,8 +61,13 @@ def solid_result(case, raw, *, element_materials=None, prescribed=None,
     reaction = np.where(fixed, native - loads, 0.0)
     if element_materials is not None and len(element_materials) != ne:
         raise SolveError("Every solid element needs one material for verification.")
-    matrices = ([elasticity(m) for m in element_materials] if element_materials is not None
-                else [elasticity(case.material)] * ne)
+    if stiffness_pa is not None:
+        if element_materials is not None:
+            raise SolveError("Specify either one constant stiffness or per-element materials.")
+        matrices = [stiffness_pa] * ne
+    else:
+        matrices = ([elasticity(m) for m in element_materials] if element_materials is not None
+                    else [elasticity(case.material)] * ne)
     internal = np.zeros((n, 3))
     energy = 0.0
     native_energy = 0.0
@@ -181,7 +186,8 @@ def solid_result(case, raw, *, element_materials=None, prescribed=None,
         "checks": checks,
         "passed": all(v <= CHECK_TOLERANCE for v in checks.values()),
         "warnings": [
-            "Linear elastic, small displacement, one connected isotropic solid body.",
+            ("Linear elastic, small displacement, one connected isotropic solid body."
+             if stiffness_pa is None else "Bonded orthotropic continuum, one build frame, small displacement."),
             "Nodal stress contours are extrapolated/averaged; inspect unaveraged integration-point results and mesh sensitivity.",
             "Displacement convergence does not certify peak stress near clamps, corners or point loads.",
         ],

@@ -22,6 +22,16 @@ def configure(subs):
     p.add_argument("--poisson", type=float)
     p.add_argument("--cantilever-n", type=float, help="Clamp xmin and load xmax in Z for screening")
     p.add_argument("--executable", type=Path)
+    p.add_argument("--print-card", type=Path, help="Use directional stiffness and limits with --cantilever-n")
+    p = subs.add_parser("solve-print", help="Apply a print card to a matching solid mesh and loads")
+    p.add_argument("manifest", type=Path)
+    p.add_argument("request", type=Path, help="SolidCase providing mesh and boundary conditions")
+    p.add_argument("card", type=Path)
+    p.add_argument("--output", type=Path, default=Path("runs"))
+    p.add_argument("--timeout", type=float, default=120)
+    p.add_argument("--executable", type=Path)
+    p = subs.add_parser("inspect-print", help="Replay checked directional results and limits")
+    p.add_argument("run", type=Path)
     from .interchange_cli import configure as configure_interchange
 
     configure_interchange(subs)
@@ -111,6 +121,21 @@ def dispatch(a):
         from .solid_qt_ui import main
 
         return main([])
+    elif cmd == "solve-print":
+        from .print_strength import PrintRequest, read_card, solve, summary
+        from .printed_cad import read_printed
+
+        card = read_card(a.card)
+        rows = read_printed(a.manifest)
+        part = next((r for r in rows.values() if r["sha256"] == card.step_sha256), None)
+        if part is None:
+            raise ValueError("The print card belongs to another STEP or assignment.")
+        request = PrintRequest(base=SolidCase.model_validate_json(read_utf8_text(a.request)),
+                               part=part, card=card)
+        payload = summary(solve(request, a.output, executable=a.executable, timeout_s=a.timeout))
+    elif cmd == "inspect-print":
+        from .print_strength import summary
+        payload = summary(a.run)
     elif cmd == "mesh-printed":
         from .printed_cad import study
         payload = study(a)

@@ -25,6 +25,7 @@ from .background import start_background
 from .io import read_utf8_text, write_json_record, case_digest
 from .branding import LOGO, LOGO_SIZE, QT_STYLESHEET
 
+PRINT_FIELDS = {"Print utilization": "print_utilization", "Interlayer utilization": "interlayer_utilization"}
 FIELDS = {
     "Mesh / faces": None,
     "Displacement magnitude m": "displacement_magnitude_m",
@@ -327,6 +328,8 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
         self.applied_component = None
         self.component_button = self._button(form, "Apply FOUNDRY component", self.apply_component)
         self.component_button.hide()
+        self._button(form, "Save print card template…", self.save_print_template)
+        self._button(form, "Solve with print card…", self.solve_printed)
         section(form, "Supports and loads")
         self.assignment_summary = ui_label("", "readout")
         form.addRow(self.assignment_summary)
@@ -688,6 +691,53 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
             return source[1]
         return None
 
+    def verified_print(self):
+        from .printed_cad import read_printed
+        row = self.printed_row()
+        if row is None:
+            raise ValueError("Open a HELIX printed CAD kit first.")
+        current = read_printed(Path(self.value("step")).parent/"printed.json").get(row["name"])
+        if current != row:
+            raise ValueError("The print kit has changed. Reopen it and mesh again.")
+        return current
+
+    def save_print_template(self):
+        from .print_strength import card_template
+        try:
+            template = card_template(self.verified_print())
+            path, _ = Q.QFileDialog.getSaveFileName(
+                self, "Save blank material card", "print-card.json", "JSON (*.json)")
+            if path:
+                with Path(path).open("x", encoding="utf-8") as stream:
+                    json.dump(template, stream, indent=2)
+                self.inspector.setPlainText(
+                    "Fill all fields with reviewed deposited-material data in MPa.\n"
+                    "Normal order 1, 2, 3. Pair order 12, 13, 23. Axis 3 is build Z.\n"
+                    "Axis 1 angle is counterclockwise from bed X in degrees.\n"
+                    "Assign supports and loads, then use Solve with print card.")
+        except Exception as exc:
+            self.error(exc)
+
+    def solve_printed(self):
+        from .print_strength import PrintRequest, read_card
+        if self.busy:
+            return
+        try:
+            if self.value("analysis") != "Static" or self.geometry_dirty or self.surface_preview is not None:
+                raise ValueError("Use Static with a current printed solid mesh.")
+            row = self.verified_print()
+            if self.case is None or self.mesh is None or self.case.mesh != self.mesh:
+                raise ValueError("Assign supports and loads on this mesh first.")
+            path, _ = Q.QFileDialog.getOpenFileName(
+                self, "Directional stiffness and strength card", "", "JSON (*.json)")
+            if not path:
+                return
+            request = PrintRequest(base=self.case.model_copy(deep=True), part=row, card=read_card(path))
+            self.invalidate_results()
+            self.start_job("print-static", request, executable=self.value("executable") or None)
+        except Exception as exc:
+            self.error(exc)
+
     def choose_step(self):
         path, _ = Q.QFileDialog.getOpenFileName(
             self, "Choose CAD geometry", "", "CAD (*.step *.stp *.iges *.igs *.brep)"
@@ -827,7 +877,7 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
         self.job_timeout = getattr(request, "timeout_s", options.get("timeout_s", 120))
         self.mesh_cancel = (
             threading.Event()
-            if action in {"mesh", "cad-inspect", "import", "solve", "eigen", "modal-study", "structural-project", "prestressed-modal", "nonlinear", "nonlinear-study", "assembly", "assembly-bar", "thermal-solid", "thermal-bar", "thermoelastic"}
+            if action in {"mesh", "cad-inspect", "import", "print-static", "solve", "eigen", "modal-study", "structural-project", "prestressed-modal", "nonlinear", "nonlinear-study", "assembly", "assembly-bar", "thermal-solid", "thermal-bar", "thermoelastic"}
             else None
         )
         if self.mesh_cancel is not None:
@@ -1056,6 +1106,17 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
             )
         if self.mesh is None:
             raise ValueError("Generate or open a mesh first.")
+        # Allow boundary assignments before supplying a card. No regular
+        # solve or input export can use this material with blank fields.
+        if (supports is not None or loads is not None) and self.printed_row() and not (
+                self.value("E") or self.value("nu")):
+            return SolidCase(mesh=self.mesh, supports=supports if supports is not None else
+                             (self.case.supports if self.case else []),
+                             surface_loads=loads if loads is not None else
+                             (self.case.surface_loads if self.case else []),
+                             forces=self.case.forces if self.case else [])
+        if self.printed_row() and not (self.value("E") and self.value("nu")):
+            raise ValueError("Use Solve with print card or enter both isotropic properties.")
         linked = getattr(self, '_skyfall_static_material', None)
         material_name = "Isotropic material"
         if self.case and (float(self.value("E")), float(self.value("nu"))) == (
@@ -1373,7 +1434,8 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
                 self.loads_ui.density.setText(density)
                 self.inspector.setPlainText(
                     f'{printed["name"]} · mesh mass {measured*1000:.5g} g · CAD {printed["mass_kg"]*1000:.5g} g\n'
-                    "Enter reviewed elastic properties, supports and loads. Bonded isotropic screening only.")
+                    "Assign supports and loads. Use Solve with print card for directional screening "
+                    "or enter reference E and Poisson ratio for an isotropic solve.")
             if (getattr(self, '_skyfall_geometry_binding', None) and not cancelled
                     and self.value('shape') == 'step' and self.value('step') == getattr(self, '_skyfall_source_path', None)):
                 self._skyfall_linked_mesh = value
@@ -1402,6 +1464,9 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
                 self._skyfall_linked_mesh = self.mesh
 
     def load_review(self, loaded):
+        directional = loaded.get("report", {}).get("kind") == "printed_static_run"
+        if directional:
+            loaded = dict(loaded, case=loaded["case"].base, print_request=loaded["case"])
         self.inputs["analysis"].setCurrentText("Static")
         self.set_mesh(loaded["case"].mesh)
         self.case = loaded["case"]
@@ -1414,9 +1479,17 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
         self.inputs['region'].blockSignals(False)
         for control in (self.edges, self.boundaries):
             control.blockSignals(True); control.setChecked(False); control.blockSignals(False)
-        self.inputs["E"].setText(str(self.case.material.young_modulus_pa))
-        self.inputs["nu"].setText(str(self.case.material.poisson_ratio))
-        self.field.setCurrentText("Nodal von Mises Pa")
+        self.inputs["E"].setText("" if directional else str(self.case.material.young_modulus_pa))
+        self.inputs["nu"].setText("" if directional else str(self.case.material.poisson_ratio))
+        self.field.blockSignals(True)
+        for name in PRINT_FIELDS:
+            index = self.field.findText(name)
+            if index >= 0:
+                self.field.removeItem(index)
+        if directional:
+            self.field.addItems(PRINT_FIELDS)
+        self.field.setCurrentText("Print utilization" if directional else "Nodal von Mises Pa")
+        self.field.blockSignals(False)
         self.refresh_tree()
         self.redraw()
         r = loaded["result"]
@@ -1438,12 +1511,26 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
                 f"Propagated rounding bound: {precision['propagated_displacement_roundoff_relative']:.6g}\n"
                 f"Excess beyond rounding: {precision['kinematic_excess_relative']:.6g}\n"
                 'Values are relative to the strain scale; inspect thin-element resolution.')
-        self.statusBar().showMessage(
-            "Checked native result loaded. Nodal contours are extrapolated/averaged; Gauss peak is unaveraged."
-        )
+        if directional:
+            strength = r["print_strength"]
+            status = "LIMIT EXCEEDED" if strength["limit_exceeded"] else "Screening only"
+            self.inspector.append(f"\nDirectional print · {status}")
+            self.inspector.append(loaded["print_request"].card.evidence)
+            for key in ("governing", "interlayer"):
+                peak = strength[key]
+                self.inspector.append(f"{key.title()} · {peak['mode']} · {peak['utilization']:.2%} "
+                                      f"of limit · element {peak['element']}, point {peak['point']}")
+            for mode, peak in strength["modes"].items():
+                self.inspector.append(f"{mode}    {peak['demand_mpa']:.5g} / {peak['limit_mpa']:.5g} MPa")
+            self.inspector.append(strength["scope"])
+            self.statusBar().showMessage("Directional print · "+status+" · See integration-point checks")
+        else:
+            self.statusBar().showMessage(
+                "Checked native result loaded. Nodal contours are extrapolated/averaged; Gauss peak is unaveraged."
+            )
 
     def _change_surface_field(self, label):
-        field = FIELDS.get(label)
+        field = PRINT_FIELDS.get(label) or FIELDS.get(label)
         displayed = getattr(self, '_body_scalar', None)
         if not displayed or not field or not self.loaded:
             self.redraw()
@@ -1497,7 +1584,9 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
             if cached[2] != scale:
                 surface.points = np.asarray(self.mesh.nodes) + scale * np.asarray(r['displacement_m'])
         self._display_surface = self.mesh, r, scale, surface
-        field = FIELDS[self.field.currentText()] if r else None
+        field = FIELDS.get(self.field.currentText()) if r else None
+        if r and "print_strength" in r:
+            field = PRINT_FIELDS.get(self.field.currentText(), field)
         pressure = self.loaded.get('pressure') if self.loaded else None
         self.cfd_pressure.setEnabled(pressure is not None)
         preview = self.loads_ui.preview if self.loads_ui.toggle.isChecked() else None
@@ -2149,6 +2238,9 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
                 from .structural_project_ui import StructuralProjectReview
 
                 StructuralProjectReview(read_structural_project_run(path), self).exec()
+            elif kind == "printed_static_run":
+                from .print_strength import reopen
+                self.load_review(reopen(path))
             elif kind == "solid_nonlinear_run":
                 from .nonlinear_review import NonlinearReview
 
@@ -2166,6 +2258,9 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
 
     def export_input(self):
         try:
+            if self.loaded and self.loaded.get("print_request"):
+                self.statusBar().showMessage(str(self.loaded["directory"] / "native" / "model.inp"))
+                return
             c = self.active_case()
             path = Q.QFileDialog.getExistingDirectory(
                 self, "CalculiX input export parent"
@@ -2276,3 +2371,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
