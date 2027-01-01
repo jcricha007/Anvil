@@ -87,6 +87,9 @@ def main(argv=None):
 
             return launch()
         if options.open:
+            if options.open.name == "printed.json":
+                from anvil.solid_qt_ui import main as desktop
+                return desktop([sys.argv[0], "--printed", str(options.open.absolute())])
             from anvil.valinor_launch import open_file
 
             return open_file(options.open)

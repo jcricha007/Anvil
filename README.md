@@ -6,6 +6,14 @@ See the [current build plan](structures/anvil/docs/BUILD_PLAN.md) and [capabilit
 
 For a reproducible structural example, start with the [four-member wing](structures/anvil/docs/WING_REFERENCE.md). Open a solved case under **Loads and CFD → HELIX installed assembly → Studies** to review [vibration](structures/anvil/docs/INSTALLED_VIBRATION.md), [thermal response](structures/anvil/docs/INSTALLED_HEAT.md), [joint measurements](structures/anvil/docs/FIXTURE_CORRELATION.md) or an optional [WHISPER pressure contribution](structures/anvil/docs/INSTALLED_PRESSURE.md).
 
+## Printed HELIX components
+
+Choose **Geometry → HELIX printed CAD** and open `printed.json` beside its STEP files. Select one component. The preview displays the manufacturing settings and installed position. Generate a **Thin features** mesh, check its mass against CAD, enter reviewed elastic data, and select supports and loads as for other solid studies. Use the full deposited material density. The STEP already contains the voids.
+
+Open the same kit with `python run_anvil.py --open printed.json`. For a headless mesh and mass check, use `python run_anvil.py --cli mesh-printed printed.json --part Wing.Web --size-mm 0.65` with your own component name and mesh size. To run a CalculiX screening case, add all three parameters `--young-gpa`, `--poisson` and `--cantilever-n`, each followed by its value. This clamps the minimum X face and distributes the signed Z force over the maximum X face. Both faces must be planar. Use the workbench for other loads. The JSON response gives the run folders and mass comparison.
+
+The kit binds each printed profile, mass properties and slice evidence to the STEP. Changing the STEP or its record requires a new export. The reader checks millimetres, density, aggregate CG and central inertia, then checks CAD and mesh volumes. Mesh limits still apply. Check convergence across each thin wall. This is a bonded, isotropic component study. It cannot predict layer separation, qualify strength, or transfer aircraft joints or loads from a separate structural kit.
+
 ## Start on Windows
 
 Use 64-bit CPython 3.12 with Tk. Open PowerShell in the repository root and create an environment for this checkout.

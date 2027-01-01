@@ -12,6 +12,16 @@ def configure(subs):
     from .eigen_cli import configure as configure_eigen
     configure_eigen(subs)
     subs.add_parser("solid-gui", help="Open the embedded Qt/PyVista 3D workbench")
+    p = subs.add_parser("mesh-printed", help="Mesh a HELIX printed component and check mass")
+    p.add_argument("manifest", type=Path)
+    p.add_argument("--part")
+    p.add_argument("--output", type=Path, default=Path("runs"))
+    p.add_argument("--size-mm", type=float)
+    p.add_argument("--timeout", type=float, default=120)
+    p.add_argument("--young-gpa", type=float)
+    p.add_argument("--poisson", type=float)
+    p.add_argument("--cantilever-n", type=float, help="Clamp xmin and load xmax in Z for screening")
+    p.add_argument("--executable", type=Path)
     from .interchange_cli import configure as configure_interchange
 
     configure_interchange(subs)
@@ -101,6 +111,9 @@ def dispatch(a):
         from .solid_qt_ui import main
 
         return main([])
+    elif cmd == "mesh-printed":
+        from .printed_cad import study
+        payload = study(a)
     elif cmd == "mesh-solid":
         from .solid_meshing import mesh_solid
 

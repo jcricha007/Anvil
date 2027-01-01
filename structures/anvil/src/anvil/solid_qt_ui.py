@@ -129,6 +129,7 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
         self.geometry_dirty = False
         self.cad_binding = None
         self.cad_sha = None
+        self.print_source = None
         self.surface_preview = None
         self._build()
         self.build_eigen()
@@ -215,6 +216,7 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
             self._entry(form, label, key, str(default))
         self._combo(form, "CAD units", "units", ["mm", "m", "cm", "in"])
         self.cad_path_row = path_field(self, form, "CAD file", "step", self.choose_step, browse="Choose CAD…")
+        self._button(form, "HELIX printed CAD…", self.open_printed)
         self.primitive_button = self._button(form, "Preview primitive", self.preview_geometry)
         self.inspect_button = self._button(form, "Inspect CAD bodies", self.inspect_cad)
         self.body_title = section(form, "Body selection")
@@ -642,6 +644,49 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
             step_units=self.value("units"),
             cad_mesh_profile={"Curved CAD": "standard", "Thin features": "thin_features"}[self.value("cad_mesh_profile")],
         )
+
+    def open_printed(self, path=None):
+        from .printed_cad import read_printed, mesh_request
+        if self.busy:
+            return
+        if not path:
+            path, _ = Q.QFileDialog.getOpenFileName(self, "Open HELIX print kit", "", "Print kit (printed.json)")
+        if not path:
+            return
+        try:
+            path = Path(path)
+            rows = read_printed(path)
+            name = next(iter(rows))
+            if len(rows) > 1:
+                name, ok = Q.QInputDialog.getItem(self, "Printed CAD", "Component", list(rows), 0, False)
+                if not ok:
+                    return
+            row = rows[name]
+            request = mesh_request(row)
+            source = str(path.parent/row["file"])
+            self.inputs["shape"].setCurrentText("step")
+            self.inputs["step"].setText(source)
+            self.inputs["units"].setCurrentText("mm")
+            self.inputs["cad_mesh_profile"].setCurrentText("Thin features")
+            self.inputs["size"].setText(f"{request.mesh_size_m:.9g}")
+            self.heal_cad.setChecked(False)
+            self.inputs["body"].clear()
+            self.inputs["body"].addItem("Automatic: one solid")
+            self.cad_binding = self.cad_sha = None
+            self.print_source = (source, row)
+            self.inputs["E"].clear()
+            self.inputs["nu"].clear()
+            self.geometry_changed()
+            if not self._hosted:
+                self.inspect_cad()
+        except Exception as exc:
+            self.error(exc)
+
+    def printed_row(self):
+        source = getattr(self, "print_source", None)
+        if source and self.value("shape") == "step" and self.value("step") == source[0]:
+            return source[1]
+        return None
 
     def choose_step(self):
         path, _ = Q.QFileDialog.getOpenFileName(
@@ -1312,7 +1357,23 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
 
             NonlinearStudyDialog(value, self).exec()
         elif action == "mesh":
+            printed = self.printed_row()
+            if printed:
+                from .printed_cad import verify_mesh
+                try:
+                    measured = verify_mesh(value, printed)
+                except Exception as exc:
+                    self.geometry_dirty = True
+                    self.error(exc)
+                    return
             self.set_mesh(value, path)
+            if printed:
+                density = str(printed["profile"]["density"])
+                self.inputs["density"].setText(density)
+                self.loads_ui.density.setText(density)
+                self.inspector.setPlainText(
+                    f'{printed["name"]} · mesh mass {measured*1000:.5g} g · CAD {printed["mass_kg"]*1000:.5g} g\n'
+                    "Enter reviewed elastic properties, supports and loads. Bonded isotropic screening only.")
             if (getattr(self, '_skyfall_geometry_binding', None) and not cancelled
                     and self.value('shape') == 'step' and self.value('step') == getattr(self, '_skyfall_source_path', None)):
                 self._skyfall_linked_mesh = value
@@ -1579,6 +1640,10 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
         binding = (self.value("step"), self.value("units"), self.heal_cad.isChecked())
         if index >= 0 and binding != self.cad_binding:
             raise ValueError("CAD options changed; inspect and select its body again.")
+        printed = self.printed_row()
+        if printed and (binding != self.cad_binding or self.cad_sha != printed["sha256"]
+                        or binding[1:] != ("mm", False)):
+            raise ValueError("Reopen the printed kit with mm units and healing disabled.")
         return {
             "cad_file": self.value("step") or None,
             "body_index": index if index >= 0 else None,
@@ -1619,6 +1684,11 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
             self.heal_cad.isChecked(),
         )
         self.cad_sha = info["source_sha256"]
+        row = self.printed_row()
+        if row and (row["sha256"] != self.cad_sha or info["body_count"] != 1):
+            self.cad_sha = None
+            self.error(ValueError("Printed STEP changed or contains multiple solids. Re-export the kit."))
+            return
         self._path_datum = dict(file=self.value("step"), sha256=self.cad_sha,
                                 channels=info.get("helix_channels", []))
         combo = self.inputs["body"]
@@ -1651,6 +1721,11 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
             f'CAD inspection: {info["body_count"]} solids, {info["surface_count"]} surfaces',
             "All displayed dimensions and volumes use meters.",
         ]
+        if row:
+            p = row["profile"]
+            lines += [f'{row["name"]} · {row["mode"]} · {p["filament"]}',
+                      f'{p["walls"]} walls · {p["infill"]}% {p["pattern"]} · {row["mass_kg"]*1000:.5g} g',
+                      f'Aircraft CG (m) {row["cg_m"]}', "Verify mesh convergence and material data."]
         for body in info["bodies"]:
             lines.append(
                 f'Body {body["index"] + 1}: {body["name"]}\n  Volume {body["volume_m3"]:.6g} m³; {body["faces"]} faces'
@@ -2190,11 +2265,14 @@ def main(argv=None):
     app = Q.QApplication.instance() or Q.QApplication(
         sys.argv if argv is None else argv
     )
-    window = SolidWorkbench()
+    args = sys.argv if argv is None else argv
+    printed = len(args) == 3 and args[1] == "--printed"
+    window = SolidWorkbench(startup_preset=not printed)
     window.show()
+    if printed:
+        QtCore.QTimer.singleShot(0, lambda: window.open_printed(args[2]))
     return app.exec()
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
