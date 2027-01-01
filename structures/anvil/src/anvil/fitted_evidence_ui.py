@@ -41,6 +41,8 @@ class DataTable(Q.QWidget):
             for j, key in enumerate(self.keys):
                 item = self.table.item(i, j)
                 value = item.text().strip() if item else ""
+                if not value and key == "f12_normalized":
+                    continue
                 if not value:
                     raise ValueError(f"Complete row {i+1}, {key}.")
                 if key in ("name", "source", "condition", "revision"):

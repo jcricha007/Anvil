@@ -109,11 +109,11 @@ def definitions(review):
             [("count", "Modes", 4)]),
         "failure": ("Composite ply failure",
             "Select a retained laminate, enter in-plane allowables in MPa for each exact material revision "
-            "and an applied stress factor. The screen checks ply maximum stress. Through-thickness failure "
+            "and an applied stress factor. Leave F12 blank for maximum stress or supply normalized F12 on every row for Tsai-Wu. Through-thickness failure "
             "and progressive damage require a separate assessment.",
             [("sections", "COREWEAVE zones", {}), ("limits", "Ply limits", [
                 dict(name="", revision="", source="", condition="", xt_mpa=None, xc_mpa=None,
-                     yt_mpa=None, yc_mpa=None, s12_mpa=None)]), ("factor", "Factor ≥ 1", float)]),
+                     yt_mpa=None, yc_mpa=None, s12_mpa=None, f12_normalized=None)]), ("factor", "Factor ≥ 1", float)]),
         "fatigue": ("Isotropic fatigue damage",
             "Use fully reversed proportional loading only. Enter the exact material name shown in Members. "
             "Supply increasing stress amplitudes [MPa] paired with decreasing life [cycles]. "
@@ -122,6 +122,7 @@ def definitions(review):
              ("material_revision", "Material revision (required for FOUNDRY)", str),
              ("source", "Curve source and revision", str), ("condition", "Condition", str),
              ("curve", "S-N points", [[None, None], [None, None]]),
+             ("lower_cycles", "Lower lives [cycles] or []", []),
              ("blocks", "Duty blocks", [dict(amplitude_factor=None, cycles=None)])]),
         "benchmark": ("Axial benchmark",
             "Independently solve a 10 mm cube under 400 N with both tetrahedron orders. "
