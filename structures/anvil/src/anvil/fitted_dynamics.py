@@ -1,6 +1,6 @@
 """Modal response about an installed equilibrium under a proportional excitation."""
 import numpy as np
-from pydantic import Field, FiniteFloat
+from pydantic import Field, FiniteFloat, model_validator
 from scipy.linalg import expm
 
 from . import fitted_modes
@@ -12,6 +12,17 @@ class Dynamic(Record):
     count: int = Field(ge=1, le=12, strict=True)
     damping_ratio: FiniteFloat = Field(ge=0., lt=1.)
     prestress_factor: FiniteFloat = Field(ge=-1.e4, le=1.e4)
+    modal_damping: list[FiniteFloat] = Field(default_factory=list, max_length=12)
+
+    @model_validator(mode="after")
+    def ratios(self):
+        if self.modal_damping and (len(self.modal_damping) != self.count or
+                                   any(not 0. <= d < 1. for d in self.modal_damping)):
+            raise ValueError("Provide one damping ratio in [0,1) per retained mode.")
+        return self
+
+    def damping(self):
+        return np.asarray(self.modal_damping or [self.damping_ratio]*self.count)
 
 
 class Spectrum(Dynamic):
@@ -73,7 +84,7 @@ def sweep(view, settings, progress):
     hz, scale, phase = np.array(cfg.excitation).T
     if hz[0] < 0 or hz[-1] > 1.e8 or np.any(np.diff(hz) <= 0) or np.any(scale < 0) or not scale.any():
         raise ValueError("Use increasing nonnegative frequencies and nonnegative amplitudes with some excitation.")
-    if not cfg.damping_ratio:
+    if np.any(cfg.damping() <= 0.):
         raise ValueError("Select positive damping for a harmonic sweep.")
     columns, modes, result = basis(view, cfg, progress)
     if hz[-1] >= modes[-1]:
@@ -82,10 +93,10 @@ def sweep(view, settings, progress):
     for f, a, phi in cfg.excitation:
         progress("Computing loaded frequency response")
         r = f/modes
-        q = a*np.exp(1j*np.deg2rad(phi))/(1.-r**2+2j*cfg.damping_ratio*r)
+        q = a*np.exp(1j*np.deg2rad(phi))/(1.-r**2+2j*cfg.damping()*r)
         row = summarize(columns@q, view["preview"]["data"]["bodies"])
         samples.append(dict(hz=f, scale=a, input_phase_deg=phi, **row))
-    return dict(**result, samples=samples, largest_sample=max(samples, key=lambda s: s["peak_mm"]))
+    return dict(**result, damping_by_mode=cfg.damping().tolist(), samples=samples, largest_sample=max(samples, key=lambda s: s["peak_mm"]))
 
 
 def history(hz, damping, step, loads):
@@ -95,7 +106,7 @@ def history(hz, damping, step, loads):
     if step*omega.max() > 1.e4:
         raise ValueError("Time step is too large for the retained frequencies.")
     advance = np.array([expm(step*np.array([[0., 1., 0., 0.],
-        [-w*w, -2*damping*w, w*w, 0.], [0., 0., 0., 1.], [0., 0., 0., 0.]])) for w in omega])
+        [-w*w, -2*zeta*w, w*w, 0.], [0., 0., 0., 1.], [0., 0., 0., 0.]])) for w, zeta in zip(omega, np.broadcast_to(damping, omega.shape))])
     state = np.zeros((len(omega), 4))
     yield state[:, 0].copy()
     for start, end in zip(loads, loads[1:]):
@@ -113,9 +124,9 @@ def pulse(view, settings, progress):
     if modes[-1]*cfg.step_s > .05:
         result["warnings"].append("Fewer than 20 samples per highest modal cycle. Refine the time grid.")
     rows = []
-    for i, q in enumerate(history(modes, cfg.damping_ratio, cfg.step_s, cfg.multipliers)):
+    for i, q in enumerate(history(modes, cfg.damping(), cfg.step_s, cfg.multipliers)):
         if i % 16 == 0:
             progress("Recovering transient member motion")
         row = summarize(columns@q, view["preview"]["data"]["bodies"])
         rows.append(dict(time_s=i*cfg.step_s, scale=cfg.multipliers[i], **row))
-    return dict(**result, samples=rows, largest_sample=max(rows, key=lambda s: s["peak_mm"]))
+    return dict(**result, damping_by_mode=cfg.damping().tolist(), samples=rows, largest_sample=max(rows, key=lambda s: s["peak_mm"]))

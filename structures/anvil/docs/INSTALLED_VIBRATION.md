@@ -82,3 +82,16 @@ Summing the first four effective modal masses in each installed direction gives 
 | --- | --- | --- | --- |
 | C3D4 | 0.7730, 0.1731, 0.7870 | 0.7720, 0.1724, 0.7871 | 0.7717, 0.1714, 0.7873 |
 | C3D10 | 0.7713, 0.1710, 0.7876 | 0.7715, 0.1695, 0.7875 | 0.7716, 0.1695, 0.7875 |
+
+## Repeat an acquisition
+
+Choose Repeat vibration measurements. Copy the two modal comparison inputs,
+including their original channel and peak CSVs. Use distinct acquisition IDs on
+the same specimen. Set bounds for the frequency change in percent and the
+absolute damping change. The check rematches modes and rejects a changed
+fixture, preload, instrument layout or acceptance criteria. A repeat on a single
+specimen measures repeatability only. Reserve independent specimens for validation.
+
+Loaded sweeps and pulses accept one damping ratio per retained predicted mode.
+Supply ratios in model frequency order. An empty list uses the global value.
+Do not copy a partial or ambiguous match into the damping vector.
