@@ -9,7 +9,8 @@ Choose one question per [comparison](../src/anvil/fitted_flights.py). Use 2 to 3
 | Mode | Keep fixed | Change |
 | --- | --- | --- |
 | structure | Same declared condition and identical pressure packets | Structural mesh size or local resolution |
-| fluid | Same declared condition and structural mesh | Sampled fluid wall mesh |
+| fluid | Same declared condition and structural mesh | Sampled wall or controlled volume mesh |
+| domain | Same wall mesh, mesh policy, operating point and structure | Outer bounds and corresponding volume mesh |
 | envelope | Same structural and sampled wall meshes | Declared condition and pressure packet |
 
 Check the producer's actual operating condition and domain separately. Condition names are reviewer declarations. A wall mesh fingerprint describes the saved points and triangles, including their ordering. It cannot verify far-field extent, volume resolution or flight conditions. Keep domain studies and solver families separate. Check both mesh studies before interpreting an envelope.

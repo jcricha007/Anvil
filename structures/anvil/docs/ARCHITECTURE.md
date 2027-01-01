@@ -1,8 +1,8 @@
 # Architecture and development roadmap
 
-Current scope and sequencing: [2026-10-28 roadmap](ROADMAP_2026-10-28.md).
+See the [current build plan](BUILD_PLAN.md) for scope and sequencing.
 Historical milestone sections below describe their original contracts.
-`nonlinear_ui.py` now authors the same `SolidNonlinearRequest` used by the CLI;
+`nonlinear_ui.py` now authors the same `SolidNonlinearRequest` used by the CLI.
 `solid_jobs.py` executes and verifies it outside the Qt event loop. The 021
 review dialog remains an archive snapshot, separate from the editable mesh.
 023 adds `nonlinear_scene.py` for quadratic display geometry and physical IP
