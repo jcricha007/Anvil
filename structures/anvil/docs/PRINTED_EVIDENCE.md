@@ -1,6 +1,6 @@
 # Weighed print selection
 
-Pair with the HELIX printed CAD reader from Anvil PR #28. The comparison module
+Use the HELIX printed CAD reader merged in Anvil PR #28. The comparison module
 can be tested separately. It never launches a slicer.
 
 1. Run `python -m anvil.printed_evidence KIT JOB` and save the UTF-8 JSON
@@ -19,7 +19,7 @@ can be tested separately. It never launches a slicer.
    to bind its records. Under parts.NAME.coupons supply build_sha256, source,
    three distinct specimens, young_mpa and tension_mpa in print axes 1/2/3,
    uncertainty_pct, and card_sha256. Add --cards CARDS.json keyed by part.
-   Hash each directional JSON object using printed_evidence.digest. This
+   Use the exact JSON supplied to --cards with printed_evidence.digest. This
    compares only the pinned tensile moduli and strengths.
 
 Printer, material identity, orientation and test provenance are declarations.

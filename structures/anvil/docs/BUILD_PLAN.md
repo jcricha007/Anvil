@@ -1,8 +1,53 @@
 # ANVIL build plan
 
-Updated 30 December 2026 · ANVIL 0.40.0 · [Capability audit and dependency map](CAPABILITY_AUDIT_2026-12-30.md)
+**1 January 2027 | ANVIL 0.41.0 development candidate**
 
-[Windows validation report](VALIDATION_2026-12-30.md) for the pending series through #26 and follow-up fixes. Across 3,081 distinct cases, 2,994 passed and 87 were skipped. No failures remained after targeted reruns. The four gates below still need independent engineering evidence.
+This page tracks the current release. Use the [verification record](RELEASE_041.md)
+for exact package identity, test selection and limitations. The
+[December audit](CAPABILITY_AUDIT_2026-12-30.md) and
+[December Windows report](VALIDATION_2026-12-30.md) describe 0.40.0.
+
+## Release status
+
+Main through [#28](https://github.com/jcricha007/Anvil/pull/28) includes
+the installed-study series and HELIX printed CAD reader. The following PRs
+are stacked for review. Merge in order, retaining ancestry and retargeting
+each successor to main. Recheck the tree and package after integration. The
+[host feed change](https://github.com/jcricha007/VALINOR/pull/52) should
+ship with the matching ANVIL release. A staged bridge is a development build.
+
+| Phase | Review | Implemented and exercised | Still required |
+| --- | --- | --- | --- |
+| AH | [#29](https://github.com/jcricha007/Anvil/pull/29) | Versioned source manifest, staged probe, project checks | Restage merged source and verify installed host update |
+| AI | [#30](https://github.com/jcricha007/Anvil/pull/30) | Declared planar pressure regions and clipped [thermal faces](INSTALLED_HEAT.md) | Curved HELIX face sets and declared internal-fluid boundaries |
+| AJ | [#31](https://github.com/jcricha007/Anvil/pull/31) | Revision-bound FOUNDRY yield evidence, near-zero resolution, sizing holds | Resolve both root sites under shear and couple, then compare independent measurements |
+| AK | [#32](https://github.com/jcricha007/Anvil/pull/32) | [Vibration repeatability](INSTALLED_VIBRATION.md), modal damping | Signed independent measurements and decay at the specified preload |
+| AL | [#33](https://github.com/jcricha007/Anvil/pull/33) | [Thermal measurement](INSTALLED_HEAT.md) interpolation, joint comparison, material defaults | Independent Elmer comparison, measured joint coupons and installed temperatures |
+| AM | [#34](https://github.com/jcricha007/Anvil/pull/34) | [Print job evidence](PRINTED_EVIDENCE.md), weighed part and assembly comparison, directional coupons | Real job, printer, orientation, FOUNDRY revision, mass, CG and coupon records |
+| AN | [#35](https://github.com/jcricha007/Anvil/pull/35) | [Quadratic ply recovery](PLY_ASSESSMENT.md), optional Tsai-Wu and bounded fatigue | Sourced interactions, lower lives, physical laminate tests and resolved peaks |
+| Flight controls | [#36](https://github.com/jcricha007/Anvil/pull/36) | [Domain and mesh isolation](FLIGHT_COMPARISON.md), decision limit, wall replay in Studies | Matched aircraft evidence and renewed live coupling |
+| Editor | [#37](https://github.com/jcricha007/Anvil/pull/37) | Validated boundary and sensor tables, exposed-area preview and pressure outline | Review on a representative aircraft with multiple markers |
+
+## Next engineering decisions
+
+1. Keep the mechanical control separate. Freeze the surveyed seat, joint dimensions,
+   material revisions, instrument locations, loads and limits. Require both mesh
+   transitions and report section resultants separately from peak location.
+   Use independent coupon and root specimens after fitting.
+2. Collect modal and thermal data on the same installed configuration.
+   For printed components, compare mass and CG before interpreting strength.
+   Keep screening results on hold until the independent evidence is reviewed.
+3. Freeze one HELIX aircraft and operating point. Vary structure, fluid volume
+   and far-field extents separately. Compare OpenFOAM and SU2 only after
+   independent convergence. Retain histories, wall and volume identities,
+   fixed-site response, limits and the reason for any discrepancy.
+4. Compare one-way motion with a predeclared design limit. If feedback could
+   change the decision, perform a live small-case exchange. Require the
+   initial load replay, rollback, cancellation, work balance, equilibrium
+   residuals and replay before expanding the problem.
+
+For the mechanical control, steps 1 and 2 are independent of WHISPER. Steps 3 and 4 require it. A retained pressure case always needs
+the compatible reader. Sensitivity with an assumed slope is a screen.
 
 ## Four engineering gates
 
@@ -33,6 +78,8 @@ The earlier undrilled shear reference changed 2.90% at the adhesive peak and 23.
 The [installed studies](INSTALLED_ENGINEERING.md) share a reviewed baseline. A captured CFD job can be offline after capture. A pressure-loaded baseline still needs the matching reader for any study that replays it. Keep a separate purely mechanical case.
 
 ## Repeatable local checks
+
+Use the [release groups and package checks](RELEASE_041.md#reproduce-the-release-groups) for the current candidate. Retain the narrower workflow below for the earlier engineering suite.
 
 Use the workbench3d and test extras on Windows with Python 3.12. Run from the repository root. The [local check command](../scripts/Test-InstalledStudies.py) fails on a missing requested check, including a skipped dependency. The first command needs no adjacent application. Add any combination of integration switches when those readers and the [VALINOR bridge](../../../integration/valinor/README.md) are available. Set ANVIL_CALCULIX_EXECUTABLE to a local CalculiX 2.23 executable for the independent comparison during the series.
 
