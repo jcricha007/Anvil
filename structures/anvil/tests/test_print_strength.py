@@ -17,8 +17,12 @@ def case():
     base = SolidCase.model_validate_json((ROOT/"request.json").read_text())
     row = dict(sha256="a"*64, volume_mm3=1000.,
                profile=dict(roll=0., pitch=0., yaw=0., density=1240.))
+    from anvil.printed_cad import mesh_properties
+    props = mesh_properties(base.mesh, 1240.)
+    v = props["volume_m3"]
+    row.update(volume_mm3=v*1e9, cg_m=props["cg_m"])
     base.mesh.provenance.update(cad_sha256=row["sha256"], geometry={"step_units": "mm"},
-                                cad_volume_m3=1.e-6, mesh_volume_m3=1.e-6)
+                                cad_volume_m3=v, mesh_volume_m3=v)
     card = dict(card_template(row), evidence="Synthetic test only", conditions="Software fixture",
                 axis1_deg=0., young_mpa=[2000, 1600, 800], poisson=[.3, .2, .15],
                 shear_modulus_mpa=[700, 400, 300], tension_mpa=[30, 25, 9],

@@ -25,7 +25,8 @@ from .background import start_background
 from .io import read_utf8_text, write_json_record, case_digest
 from .branding import LOGO, LOGO_SIZE, QT_STYLESHEET
 
-PRINT_FIELDS = {"Print utilization": "print_utilization", "Interlayer utilization": "interlayer_utilization"}
+PRINT_FIELDS = {"Print utilization": "print_utilization", "Interlayer utilization": "interlayer_utilization",
+                "Road angle in bed (deg)": "road_angle_deg"}
 FIELDS = {
     "Mesh / faces": None,
     "Displacement magnitude m": "displacement_magnitude_m",
@@ -329,6 +330,7 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
         self.component_button = self._button(form, "Apply FOUNDRY component", self.apply_component)
         self.component_button.hide()
         self._button(form, "Save print card template…", self.save_print_template)
+        self._button(form, "Compare print coupons…", self.print_coupons)
         self._button(form, "Solve with print card…", self.solve_printed)
         section(form, "Supports and loads")
         self.assignment_summary = ui_label("", "readout")
@@ -714,7 +716,48 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
                     "Fill all fields with reviewed deposited-material data in MPa.\n"
                     "Normal order 1, 2, 3. Pair order 12, 13, 23. Axis 3 is build Z.\n"
                     "Axis 1 angle is counterclockwise from bed X in degrees.\n"
+                    "For sliced paths, set direction_mode to roads and axis1_deg to the offset from each line.\n"
                     "Assign supports and loads, then use Solve with print card.")
+        except Exception as exc:
+            self.error(exc)
+
+    def print_coupons(self):
+        from .print_strength import read_card
+        from .print_coupons import compare, template
+        try:
+            row = self.verified_print()
+            path, _ = Q.QFileDialog.getOpenFileName(self, "Select print card", "", "JSON (*.json)")
+            if not path:
+                return
+            card = read_card(path)
+            if row["sha256"] != card.step_sha256:
+                raise ValueError("Select a card matching this printed part.")
+            answer = Q.QMessageBox.question(self, "Coupon records",
+                "Create a blank coupon record? Choose No to compare existing readings.",
+                Q.QMessageBox.Yes | Q.QMessageBox.No | Q.QMessageBox.Cancel)
+            if answer == Q.QMessageBox.Yes:
+                path, _ = Q.QFileDialog.getSaveFileName(self, "New record", "coupons.json", "JSON (*.json)")
+                if path:
+                    with Path(path).open("x", encoding="utf-8") as stream:
+                        json.dump(template(card), stream, indent=2)
+                return
+            if answer != Q.QMessageBox.No:
+                return
+            path, _ = Q.QFileDialog.getOpenFileName(self, "Coupon measurements", "", "JSON (*.json)")
+            if not path:
+                return
+            report = compare(card, path)
+            dialog = Q.QMessageBox(self)
+            dialog.setWindowTitle("Printed material comparison")
+            dialog.setTextFormat(QtCore.Qt.PlainText)
+            lines = [f"{len(report['properties'])}/18 directional properties measured"]
+            for item in report["properties"]:
+                flag = " · limit exceeds sample minimum" if item["above_sample_minimum"] else ""
+                lines.append(f"{item['property']} {item['axis']} · card {item['card']:.4g} · "
+                             f"mean {item['mean']:.4g} (n={item['count']}){flag}")
+            dialog.setText("\n".join(lines+[report["scope"]]))
+            dialog.setDetailedText(json.dumps(report, indent=2))
+            dialog.exec()
         except Exception as exc:
             self.error(exc)
 
@@ -1422,7 +1465,10 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
             if printed:
                 from .printed_cad import verify_mesh
                 try:
-                    measured = verify_mesh(value, printed)
+                    from .print_measurements import observations
+                    integrated = {}
+                    measured = verify_mesh(value, printed, details=integrated)
+                    readings = observations(Path(self.value("step")).parent, printed)
                 except Exception as exc:
                     self.geometry_dirty = True
                     self.error(exc)
@@ -1434,8 +1480,12 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
                 self.loads_ui.density.setText(density)
                 self.inspector.setPlainText(
                     f'{printed["name"]} · mesh mass {measured*1000:.5g} g · CAD {printed["mass_kg"]*1000:.5g} g\n'
+                    f'CG difference mm {np.round(integrated["cg_delta_mm"], 4)}\n'
                     "Assign supports and loads. Use Solve with print card for directional screening "
                     "or enter reference E and Poisson ratio for an isotropic solve.")
+                if readings:
+                    self.inspector.append(f"Scale mean {readings['mean_g']:.5g} g · n={readings['count']} · "
+                                          f"CAD difference {readings['error_pct']:+.2f}%")
             if (getattr(self, '_skyfall_geometry_binding', None) and not cancelled
                     and self.value('shape') == 'step' and self.value('step') == getattr(self, '_skyfall_source_path', None)):
                 self._skyfall_linked_mesh = value
@@ -1487,7 +1537,8 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
             if index >= 0:
                 self.field.removeItem(index)
         if directional:
-            self.field.addItems(PRINT_FIELDS)
+            peaks = loaded["result"]["print_strength"]["element_peaks"]
+            self.field.addItems([name for name, key in PRINT_FIELDS.items() if key in peaks])
         self.field.setCurrentText("Print utilization" if directional else "Nodal von Mises Pa")
         self.field.blockSignals(False)
         self.refresh_tree()
@@ -1516,6 +1567,10 @@ class SolidWorkbench(PressureWorkbenchMixin, WorkbenchNavigationMixin, Structura
             status = "LIMIT EXCEEDED" if strength["limit_exceeded"] else "Screening only"
             self.inspector.append(f"\nDirectional print · {status}")
             self.inspector.append(loaded["print_request"].card.evidence)
+            if "road_assignment" in strength:
+                info = strength["road_assignment"]
+                self.inspector.append(f"{info['orientation_groups']} road orientations · "
+                                      f"{info['overlapping_centres']} centres at overlaps")
             for key in ("governing", "interlayer"):
                 peak = strength[key]
                 self.inspector.append(f"{key.title()} · {peak['mode']} · {peak['utilization']:.2%} "

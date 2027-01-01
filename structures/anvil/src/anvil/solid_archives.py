@@ -266,9 +266,9 @@ def export_solid_csv(directory, output):
         peaks = r["print_strength"]["element_peaks"]
         with (folder / "printed-limits.csv").open("w", encoding="utf-8", newline="") as f:
             writer = csv.writer(f)
-            writer.writerow(["element_id_zero_based", "print_utilization", "interlayer_utilization"])
-            for i, pair in enumerate(zip(peaks["print_utilization"], peaks["interlayer_utilization"])):
-                writer.writerow([i, *pair])
+            writer.writerow(["element_id_zero_based", *peaks])
+            for i, values in enumerate(zip(*peaks.values(), strict=True)):
+                writer.writerow([i, *values])
     (folder / "README.txt").write_text(
         "SI units. nodes.csv stress is native extrapolated/averaged nodal stress. integration-points.csv contains unaveraged native C3D10 Gauss-point stress. IDs refer to request.json.\n",
         encoding="utf-8",

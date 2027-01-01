@@ -34,7 +34,7 @@ python run_anvil.py --cli solve-print printed.json request.json card.json --exec
 python run_anvil.py --cli inspect-print $runFolder
 ```
 
-Solver consistency and strength limits are separate. Check `print_strength.limit_exceeded` even when the solver succeeds. The screen checks opening, compression and both sliding directions independently. One orthotropic frame covers the entire solid. Local road turns, mixed-mode interaction, growth of interlayer cracks and process defects are outside the model. Confirm material applicability, print orientation, loads and mesh convergence before interpreting peaks.
+Solver consistency and strength limits are separate. Check `print_strength.limit_exceeded` even when the solver succeeds. The component solve checks opening, compression and both sliding directions independently and retains perfect bonds. The [print evidence guide](structures/anvil/docs/PRINT_EVIDENCE.md) covers measured masses, local print directions, coupon comparisons and a separate opening-mode delamination experiment.
 
 ## Start on Windows
 

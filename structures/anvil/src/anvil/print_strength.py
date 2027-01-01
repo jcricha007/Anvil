@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import numpy as np
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 
 from .io import case_digest
 from .models import Record
@@ -31,6 +31,14 @@ class PrintCard(Record):
     tension_mpa: Triple
     compression_mpa: Triple
     shear_limit_mpa: Triple
+    direction_mode: Literal["uniform", "roads"] = "uniform"
+
+    @model_serializer(mode="wrap")
+    def preserve_original_cards(self, handler):
+        data = handler(self)
+        if self.direction_mode == "uniform":
+            data.pop("direction_mode", None)
+        return data
 
     def compliance(self):
         e1, e2, e3 = self.young_mpa
@@ -54,7 +62,7 @@ class PrintCard(Record):
 
 def card_template(row):
     return dict(format="anvil-print-card-1", step_sha256=row["sha256"], evidence="",
-                conditions="", axis1_deg=None, **{key: [None]*3 for key in (
+                conditions="", direction_mode="uniform", axis1_deg=None, **{key: [None]*3 for key in (
                     "young_mpa", "poisson", "shear_modulus_mpa", "tension_mpa",
                     "compression_mpa", "shear_limit_mpa")})
 
@@ -100,8 +108,24 @@ class PrintRequest(Record):
     def frame(self):
         return axes(self.part["profile"], self.card.axis1_deg)
 
-    def stiffness(self):
-        a = stress_map(self.frame)
+    def material_field(self):
+        if self.card.direction_mode == "uniform":
+            return self.frame, None
+        from .print_roads import road_angles
+        angles, info = road_angles(self)
+        bins, assignment = np.unique(angles, return_inverse=True)
+        frames = np.asarray([axes(self.part["profile"], deg+self.card.axis1_deg) for deg in bins])
+        info["bed_angles_deg"] = bins.tolist()
+        info["axis1_offset_deg"] = self.card.axis1_deg
+        return frames[assignment], (angles, info)
+
+    def stiffness(self, frame=None):
+        if frame is None:
+            frame, _ = self.material_field()
+        if frame.ndim == 3:
+            unique, ids = np.unique(frame, axis=0, return_inverse=True)
+            return np.asarray([self.stiffness(f) for f in unique])[ids]
+        a = stress_map(frame)
         c = np.linalg.inv(a.T @ self.card.compliance() @ a)
         # Suppress machine noise in nominally zero terms for deck replay.
         c[np.abs(c) < np.max(np.abs(c))*1e-14] = 0
@@ -114,15 +138,22 @@ class PrintRequest(Record):
         verify_mesh(self.mesh, self.part)
         if not np.any(applied_forces(self.base)):
             raise ValueError("Apply a nonzero load before checking printed strength.")
-        self.stiffness()
+        self.stiffness(self.frame)
         return self
 
 
-def evaluate(request, stress_pa):
+def evaluate(request, stress_pa, *, field=None):
     """Signed, independent maximum-stress limits. Never average across layers."""
-    local = np.asarray(stress_pa) @ stress_map(request.frame).T * 1e-6
-    if local.shape != (len(request.mesh.tetrahedra), 4, 6) or not np.isfinite(local).all():
+    frame, roads = request.material_field() if field is None else field
+    stress = np.asarray(stress_pa, float)
+    if stress.shape != (len(request.mesh.tetrahedra), 4, 6) or not np.isfinite(stress).all():
         raise ValueError("Expected four finite Gauss stresses per quadratic tetrahedron.")
+    if roads is None:
+        local = stress @ stress_map(frame).T * 1e-6
+    else:
+        unique, ids = np.unique(frame, axis=0, return_inverse=True)
+        maps = np.asarray([stress_map(f) for f in unique])
+        local = stress @ maps[ids].transpose(0, 2, 1) * 1e-6
     card = request.card
     limits = card.tension_mpa + card.compression_mpa + card.shear_limit_mpa
     demand = np.concatenate((local[..., :3], -local[..., :3], abs(local[..., [3, 5, 4]])), axis=-1)
@@ -143,12 +174,22 @@ def evaluate(request, stress_pa):
         mode = max((MODES[i] for i in indices), key=lambda m: peaks[m]["utilization"])
         return dict(mode=mode if peaks[mode]["utilization"] else None, **peaks[mode])
     governing = controlling(range(9))
-    return dict(criterion="independent maximum stress", material_axes_xyz=request.frame.tolist(),
+    report = dict(criterion="independent maximum stress", material_axes_xyz=request.frame.tolist(),
                 governing=governing, interlayer=controlling((2, 5, 7, 8)), modes=peaks,
                 limit_exceeded=governing["utilization"] > 1,
                 element_peaks=dict(print_utilization=utilization.max(axis=(1, 2)).tolist(),
                     interlayer_utilization=utilization[..., [2, 5, 7, 8]].max(axis=(1, 2)).tolist()),
                 scope="Screening only. One orthotropic material frame, perfect bonds, no mixed-mode damage, delamination growth or per-road rotation.")
+
+
+    if roads is not None:
+        angles, info = roads
+        report.pop("material_axes_xyz")
+        report["road_assignment"] = info
+        report["element_peaks"]["road_angle_deg"] = angles.tolist()
+        report["scope"] = ("One road direction per element centre, nearest centreline at overlaps. "
+                           "Perfect bonds, independent limits, no crack growth.")
+    return report
 
 
 def deck(request):
@@ -158,9 +199,10 @@ def deck(request):
 
 def result(request, raw):
     from .solid_results import solid_result
-    data = solid_result(request.base, raw, stiffness_pa=request.stiffness())
+    field = request.material_field()
+    data = solid_result(request.base, raw, stiffness_pa=request.stiffness(field[0]))
     data.update(kind="printed_static_result", request_sha256=case_digest(request),
-                print_strength=evaluate(request, raw["ip_stress_pa"]))
+                print_strength=evaluate(request, raw["ip_stress_pa"], field=field))
     return data
 
 

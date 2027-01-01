@@ -30,6 +30,14 @@ def configure(subs):
     p.add_argument("--output", type=Path, default=Path("runs"))
     p.add_argument("--timeout", type=float, default=120)
     p.add_argument("--executable", type=Path)
+    p = subs.add_parser("print-opening", help="Run a symmetric Mode I delamination coupon")
+    p.add_argument("card", type=Path)
+    p.add_argument("test", type=Path)
+    p = subs.add_parser("print-coupons", help="Create a blank coupon file or compare deposited properties")
+    p.add_argument("card", type=Path)
+    target = p.add_mutually_exclusive_group(required=True)
+    target.add_argument("--template", type=Path)
+    target.add_argument("--measurements", type=Path)
     p = subs.add_parser("inspect-print", help="Replay checked directional results and limits")
     p.add_argument("run", type=Path)
     from .interchange_cli import configure as configure_interchange
@@ -133,6 +141,22 @@ def dispatch(a):
         request = PrintRequest(base=SolidCase.model_validate_json(read_utf8_text(a.request)),
                                part=part, card=card)
         payload = summary(solve(request, a.output, executable=a.executable, timeout_s=a.timeout))
+    elif cmd == "print-opening":
+        from .print_opening import OpeningTest, run
+        from .print_strength import read_card
+        if a.test.stat().st_size > 65536:
+            raise ValueError("Use an opening coupon under 64 KiB.")
+        payload = run(read_card(a.card), OpeningTest.model_validate_json(read_utf8_text(a.test)))
+    elif cmd == "print-coupons":
+        from .print_strength import read_card
+        from .print_coupons import compare, template
+        card = read_card(a.card)
+        if a.template:
+            with a.template.open("x", encoding="utf-8") as stream:
+                json.dump(template(card), stream, indent=2)
+            payload = {"template": str(a.template)}
+        else:
+            payload = compare(card, a.measurements)
     elif cmd == "inspect-print":
         from .print_strength import summary
         payload = summary(a.run)
