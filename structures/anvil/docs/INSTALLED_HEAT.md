@@ -105,3 +105,17 @@ Use the middle resolution of the [wing series](WING_REFERENCE.md) with the shear
 | C3D10 | 301.325 | 298.207 | 298.262 | 298.289 | 0.653 / 0.347 |
 
 Both steady runs rejected 1 W. The difference between element orders warrants spatial refinement even as the time increments shrink. [Tests](../tests/test_fitted_heat.py) also cover a two-node energy balance, known contact drop, zero load and uniform heating of a fully restrained isotropic solid. Hardware data and an independent thermal field comparison remain open.
+
+## Compare installed temperatures
+
+Use the thermal measurement study with the same environment as the analysis.
+Set specimen, instrument source, provenance (measured or manufactured), a
+temperature_limit_k and conductance_limit_pct before comparing. Supply readings
+as objects with sensor, member, point_mm (XYZ), step, temperature_k and
+uncertainty_k. Use step zero for steady state. Transient data require two or
+more output steps including the last. Sensor names bind to one location each.
+For each joint supply a separate specimen ID, heat_w, drop_k and
+uncertainty_w_k. The comparison adds absolute measurement uncertainty to
+absolute prediction error before applying the limits. Interpolation uses the
+named member's element and shape functions. Manufactured input is for software
+verification only. This check does not substitute for the Elmer reference.

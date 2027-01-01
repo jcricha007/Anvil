@@ -9,7 +9,7 @@ def run(view, request, progress):
     from . import fitted_correlation
     from . import fitted_vibration, fitted_heat
     from . import fitted_dynamics
-    from . import fitted_environment
+    from . import fitted_environment, thermal_measurements
     from . import fitted_pressure_review
     from . import fitted_feedback
     from . import fitted_modal_test, modal_repeat
@@ -23,7 +23,7 @@ def run(view, request, progress):
              "modal_test": fitted_modal_test.run, "modal_repeat": modal_repeat.run,
              "loaded_sweep": fitted_dynamics.sweep, "pulse": fitted_dynamics.pulse,
              "thermal": fitted_heat.run,
-             "environment": fitted_environment.run,
+             "environment": fitted_environment.run, "thermal_check": thermal_measurements.run,
              "pressure_balance": fitted_pressure_review.run,
              "feedback": fitted_feedback.run,
              "buckling": lambda v, s, p: fitted_modes.run(v, s, p, buckling=True)}
@@ -53,6 +53,7 @@ def run(view, request, progress):
         "loaded_sweep": "Proportional phasors about solid prestress. Linear joints and fixed load direction.",
         "pulse": "Incremental response from rest. Linear interpolation between input samples. Sampled peaks only.",
         "thermal": "Isotropic conduction and incremental thermal stress only. Fixed sinks, constant contacts and properties.",
+        "thermal_check": "Signed probe errors and independent joint coupons with uncertainty bounds.",
         "environment": "Thermal stress only. Linear elasticity, constant contacts, exposed faces radiate to large surroundings.",
         "buckling": "Proportional solid stress with linear joints. Check mode and mesh sensitivity.",
         "failure": "In-plane maximum stress by ply. No delamination or stiffness degradation.",

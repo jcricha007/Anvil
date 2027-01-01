@@ -13,6 +13,13 @@ def definitions(review):
     properties = {name: dict(material=card.get("name", name), source="", conductivity_w_mk=None,
                              heat_capacity_j_kgk=None, expansion_per_k=None)
                   for name, card in review["cards"].items()}
+    for name, evidence in review.get("card_evidence", {}).items():
+        doc = evidence["document"]
+        for key, dest in (("thermal_conductivity","conductivity_w_mk"),("specific_heat_capacity","heat_capacity_j_kgk")):
+            prop = doc["properties"].get(key)
+            if prop and name in properties:
+                properties[name][dest] = prop["value"]
+                properties[name]["source"] = f"FOUNDRY {doc['id']} r{doc['revision']} / review conditions and supply expansion source"
     contacts = {joint["label"]: None for joint in review["connector_settings"]}
     adhesive = [g["label"] for g in review["connector_settings"] if g["kind"] == "adhesive" and g["count"] <= 64]
     choices = {
@@ -86,6 +93,16 @@ def definitions(review):
                                                   film_w_m2k=None, emissivity=None)]),
              ("curves", "Tables by member", {}), ("steps", "Steps", 0),
              ("step_s", "Step [s] (1 for steady)", float)]),
+        "thermal_check": ("Compare installed temperatures",
+            "Supply the environment study inputs, independent conductance coupons and readings. "
+            "Use step 0 for steady or solved step numbers starting at 1 for transient temperatures.",
+            [("environment", "Surface study inputs", {}), ("provenance","Origin",("manufactured","measured")),
+             ("specimen","Assembly",str), ("source","Calibration and conditions",str),
+             ("temperature_limit_k","Maximum error [K]",float),("conductance_limit_pct","Joint limit [%]",float),
+             ("joints","Coupon by joint",{key:dict(specimen="",heat_w=None,drop_k=None,
+                                                    uncertainty_w_k=None) for key in contacts}),
+             ("readings","Probe readings",[dict(sensor="",member="",point_mm=[0,0,0],step=0,
+                                                  temperature_k=None,uncertainty_k=None)])]),
         "buckling": ("Elastic buckling",
             "Find positive multipliers of this restrained load from solid initial stress. "
             "The trial assumes linear joints and proportional loading. Inspect mesh sensitivity.",
