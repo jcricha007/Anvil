@@ -88,3 +88,28 @@ To test another participant, supply the window function with a reviewed view, [c
 ## Verification
 
 The [retained case tests](../tests/test_fitted_flights.py) exercise envelope selection, mesh isolation, mixed inputs and stale previews. The [feedback tests](../tests/test_fitted_feedback.py) compare a linear pressure law against a separately assembled tangent on both element orders. They cover cancellation, rollback, invalid loads and failed convergence. Use the [maintenance command](../scripts/Test-InstalledStudies.py) with the WHISPER switch to repeat them. All fields in these checks are manufactured. A reviewed matching aircraft, independent OpenFOAM and SU2 evidence and a [live coupling run](WHISPER_TWO_WAY_COUPLING.md) remain outstanding.
+
+## Controlled comparison and wall replay
+
+The installed studies menu accepts an existing comparison or wall-exchange
+plan that includes this exact preview and directory. It reruns the retained
+calculation in the worker. Export the evidence from the same review. Use the
+native CLI for new solver launches. The slope study accepts an optional peak
+wall displacement limit in mm and flags whether feedback changes the decision.
+
+Add controls to every case for a controlled comparison. Include aircraft_sha256,
+mechanical_control_sha256, solver_version, velocity_m_s (installed XYZ),
+ambient_pa, temperature_k, density_kg_m3, boundary_conditions_sha256,
+volume_mesh_sha256, mesh_policy_sha256 and domain_min_m and domain_max_m
+(installed XYZ). Use lowercase SHA-256 over each reviewed source artifact.
+The stored pressure source independently supplies velocity, density and
+pressure for matching incompressible Slipstream or ideal-gas SU2 Euler cases.
+SU2 temperature is also checked. Other controls are reviewer declarations.
+Record revisions and retain the original artifacts for independent review.
+
+Choose domain to vary the outer limits and volume mesh, with identical
+sampled walls, mesh policy, operating point, mechanical control and structure.
+Choose fluid for volume refinement with fixed outer limits. Structure fixes
+the entire pressure packet. Envelope changes only the declared flow conditions
+at fixed mesh. Legacy plans remain explicitly labelled as declarations.
+An agreement screen cannot establish independence or flight qualification.

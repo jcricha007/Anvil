@@ -13,6 +13,7 @@ from .models import Record
 
 
 class Trial(Record):
+    decision_limit_mm: FiniteFloat | None = Field(default=None, gt=0.)
     slope_pa_m: FiniteFloat
     length_mm: FiniteFloat = Field(gt=0.)
     relaxation: FiniteFloat = Field(gt=0., le=1.)
@@ -151,4 +152,9 @@ def run(view, settings, progress):
         return reference+cfg.slope_pa_m*np.sum(n*u, axis=1)
 
     result = window(view, control, cfg.length_mm*.001, linear, lambda: None, progress=progress)
+    if cfg.decision_limit_mm is not None:
+        a = result["one_way_peak_mm"] > cfg.decision_limit_mm
+        b = result["returned_peak_mm"] > cfg.decision_limit_mm
+        result.update(decision_limit_mm=cfg.decision_limit_mm, one_way_exceeds=a, returned_exceeds=b,
+                      decision_changed=a != b, peak_difference_mm=result["returned_peak_mm"]-result["one_way_peak_mm"])
     return dict(result, fluid_model="assumed pressure slope", live_cfd=False)

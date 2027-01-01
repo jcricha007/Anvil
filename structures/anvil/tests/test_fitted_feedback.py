@@ -21,9 +21,10 @@ def test_two_way_matches_independent_tangent(tmp_path, monkeypatch, order):
     full = K.toarray()+slope*(B.T*a)@B
     u = expand(np.linalg.solve(full[free][:, free], view["applied"].ravel()[free]), free)
     expected = np.linalg.norm(H@u.reshape(-1, 3), axis=1).max()*1000
-    result = feedback.run(view, dict(slope_pa_m=slope, length_mm=10., relaxation=.8, max_iterations=40), print)
+    result = feedback.run(view, dict(decision_limit_mm=expected*2,slope_pa_m=slope, length_mm=10., relaxation=.8, max_iterations=40), print)
     assert result["returned_peak_mm"] == pytest.approx(expected, rel=5.e-5)
     assert result["max_change_mm"] > 0.
+    assert not result["returned_exceeds"] and result["decision_changed"] == result["one_way_exceeds"]
     assert not result["live_cfd"]
     assert not result["history"][0]["checks"]["passed"] and result["history"][-1]["checks"]["passed"]
     assert layers(dict(study="feedback", results=result))

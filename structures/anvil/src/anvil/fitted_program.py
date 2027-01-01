@@ -11,7 +11,7 @@ def run(view, request, progress):
     from . import fitted_dynamics
     from . import fitted_environment, thermal_measurements
     from . import fitted_pressure_review
-    from . import fitted_feedback
+    from . import fitted_feedback, retained_review
     from . import fitted_modal_test, modal_repeat
     modes = {"failure": fitted_damage.failure, "fatigue": fitted_damage.fatigue,
              "joint_fit": fitted_correlation.fit, "joint_check": fitted_correlation.check,
@@ -25,6 +25,8 @@ def run(view, request, progress):
              "thermal": fitted_heat.run,
              "environment": fitted_environment.run, "thermal_check": thermal_measurements.run,
              "pressure_balance": fitted_pressure_review.run,
+             "retained_flights": retained_review.flights,
+             "wall_replay": retained_review.replay,
              "feedback": fitted_feedback.run,
              "buckling": lambda v, s, p: fitted_modes.run(v, s, p, buckling=True)}
     key = request["study"]
@@ -45,6 +47,8 @@ def run(view, request, progress):
         "materials": "Straight C3D4 or C3D10 static trial. Laminate transverse Poisson coupling is zero.",
         "campaign": "Linear combinations. Each envelope value retains its own governing case.",
         "pressure_balance": "Steady wall pressure only. Restrained linear superposition on one reviewed mesh.",
+        "retained_flights": "Retained comparison only. Check reviewer-supplied controls.",
+        "wall_replay": "Retained pressure replies. No live CFD or flight qualification.",
         "feedback": "Sensitivity to an assumed pressure change per metre of outward motion. No live CFD.",
         "modes": "Restrained, undamped. Installed CG point masses omit rotary inertia.",
         "vibration": "Harmonic multiplier on the full fixed load vector. Constant modal damping. Sampled peaks only.",
