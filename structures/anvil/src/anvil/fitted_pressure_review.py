@@ -63,5 +63,5 @@ def run(view, settings, progress):
         if key == "moment_nm":
             scale *= np.linalg.norm(x-origin, axis=1)
         errors["reaction_"+key] = _compare(a, b, c, key, max(floor, float(scale.sum())), 1.e-5)
-    return dict(origin_m=origin, markers=receipts, mechanical=m, pressure=p, combined=total,
+    return dict(origin_m=origin, markers=receipts, footprint_checked=bool(setup.flight.footprints), mechanical=m, pressure=p, combined=total,
                 relative_errors=errors)

@@ -105,16 +105,12 @@ def surfaces(view, case):
         if not keys or seen & keys:
             raise ValueError("No exposed plane matched, or the selected surface overlaps another entry.")
         seen.update(keys)
-        weights, values = [], []
-        for p, w in TRI_Q:
-            p = np.asarray(p)
-            values.append(np.r_[p*(2*p-1), 4*p*np.roll(p, -1)] if faces.shape[1] == 6 else p)
-            weights.append(2*w)
-        row = np.tile(np.asarray(values), (len(faces), 1))
-        indices = np.repeat(faces, len(values), axis=0)
+        from .surface_masks import exposed
+        indices, p, area = exposed(view, item, faces, axis, sign, TRI_Q)
+        row = np.column_stack((p*(2*p-1), 4*p*np.roll(p, -1, axis=1))) if faces.shape[1] == 6 else p
         N = sparse.csr_matrix((row.ravel(), indices.ravel(), np.arange(0, row.size+1, row.shape[1])),
                               shape=(len(row), len(x)))
-        result.append((item, N, np.outer(areas, weights).ravel()))
+        result.append((item, N, area))
     return result
 
 

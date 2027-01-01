@@ -14,6 +14,21 @@ ANVIL now checks the [sealed histories](../src/anvil/whisper_guard.py) at captur
 
 The manufactured closed-wall check uses the WHISPER Slipstream reader and a linear pressure gradient over a 10 mm right tetrahedron. The SU2 checks use the owned-run reader and a nonmatching wing cap. Each exercises both element orders. The fixtures establish the SI sign, moment, reaction, capture and replay contracts. They cannot establish aerodynamic accuracy or replace independent solver verification.
 
+## Check the loaded footprint
+
+For an axis-aligned planar wall, declare one rectangle per marker. Coordinates are
+in installed mm, with the normal axis removed from XYZ. This checks the 8 by 14 mm wing cap.
+
+~~~json
+{"interface":{"member":"Skin","normal":"+Z","plane_mm":4,"lower_mm":[-4,0],"upper_mm":[4,14]}}
+~~~
+
+Set a smaller rectangle only for an intentional patch. ANVIL checks winding, member,
+planarity, non-overlap, bounds and area. The default fractional tolerance is 0.00001.
+Leave the map empty for legacy or curved packets. Those loads remain usable for screening
+and the preview marks their area as unverified. Repeated identical triangles are refused
+even with different point IDs. General curved coverage still requires independent inspection.
+
 ## Audit a solved assembly
 
 Use **Studies → WHISPER load audit** for a restrained, linear solution containing pressure. The [audit](../src/anvil/fitted_pressure_review.py) rechecks each pressure packet, integrates the mechanical loads separately and solves each contribution using the same stiffness and supports. It compares the summed nodal loads, nodal displacement vectors and six reaction components with the original solution. Zero mechanical contribution is permitted. Free-flight cases retain their separate inertia-relief workflow.

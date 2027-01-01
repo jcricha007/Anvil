@@ -16,6 +16,7 @@ from .fitted_conditions import Event
 from .fitted_adaptive import Focus
 from .helix_connections import Card, decode
 from .models import Record
+from .surface_masks import Footprint, check_regions
 
 Vector = tuple[FiniteFloat, FiniteFloat, FiniteFloat]
 
@@ -40,6 +41,7 @@ class Clamp(Record):
 
 
 class Flight(Record):
+    footprints: dict[str, Footprint] = Field(default_factory=dict, max_length=8)
     markers: list[str] = Field(min_length=1, max_length=8)
     reference_pa: FiniteFloat = Field(ge=0.)
     max_gap_mm: FiniteFloat = Field(default=.5, gt=0., le=20.)
@@ -48,6 +50,7 @@ class Flight(Record):
 
     @model_validator(mode="after")
     def selections(self):
+        check_regions(self.footprints, self.markers)
         for group in (self.markers, self.targets):
             if len(set(group)) != len(group) or any(not s.strip() or len(s) > 128 for s in group):
                 raise ValueError("Use distinct marker and target names.")

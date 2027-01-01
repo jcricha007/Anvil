@@ -124,6 +124,11 @@ class InstalledDialog(Q.QDialog):
         self.pressure = Q.QCheckBox("Include steady wall pressure")
         self.pressure.toggled.connect(self.invalidate)
         flight.addRow(self.pressure)
+        self.footprints = Q.QPlainTextEdit("{}")
+        self.footprints.setMaximumHeight(100)
+        self.footprints.textChanged.connect(self.invalidate)
+        flight.addRow("Planar pressure footprints [mm]", self.footprints)
+        flight.addRow(label("Declare one rectangle per marker. Without footprints, coverage stays unverified."))
         flight.addRow(label("Use a verified bundle, completed SI Euler capsule or retained run. "
                             "Enter the primary marker first. Additional markers must belong to this flight."))
         flight.addRow(self.button("Use linked WHISPER flight", self.use_current))
@@ -410,6 +415,7 @@ class InstalledDialog(Q.QDialog):
             self.focus_info.setText(f"{focus.part} at ({xyz}) mm. Radius {focus.radius_mm:g} mm, "
                                     f"local size {focus.target_mm:g} mm. Choose two smaller sizes to continue here.")
         self.pressure.setChecked(False)
+        self.footprints.setPlainText(json.dumps(captured.flight.model_dump(mode="json")["footprints"] if captured and captured.flight else {}))
         self.fields["source"].clear()
         self.clamp.clear()
         self.probe_part.clear()
@@ -594,7 +600,7 @@ class InstalledDialog(Q.QDialog):
                 raise ValueError("Choose a WHISPER source folder.")
             flight = dict(markers=[s.strip() for s in values["walls"].split(",")],
                           reference_pa=values["reference"], max_gap_mm=values["gap"],
-                          minimum_cosine=values["cosine"],
+                          minimum_cosine=values["cosine"], footprints=json.loads(self.footprints.toPlainText() or "{}"),
                           targets=[s.strip() for s in values["targets"].split(",")] if values["targets"] else [])
         conditions = self.conditions.settings(support)
         local = None
@@ -996,6 +1002,7 @@ class InstalledDialog(Q.QDialog):
                 lines += [f'WHISPER    {m["marker"]}    {m["triangles"]:,} faces    {m["area_m2"]:.6g} m²',
                           f'Offset [mm]    max {m["max_gap_m"]*1000:.4g}    RMS {m["rms_gap_m"]*1000:.4g}'
                           f'    Minimum cosine {m["minimum_cosine"]:.4g}',
+                          "Planar footprint checked" if m.get("footprint") else "Coverage unverified. Check the intended loaded area.",
                           "CFD input    "+str(m["source"]), "Mapped to members    "+str(m["mapped"]),
                           "Relative errors    "+str(m["relative_errors"])]
                 lines += [f'{name}    {r["area_m2"]:.6g} m²    {r["points"]:,} samples'

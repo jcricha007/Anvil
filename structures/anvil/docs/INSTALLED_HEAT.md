@@ -26,7 +26,7 @@ Select **Convection, radiation and thermal tables** for a nonlinear steady solut
 [{"member":"Skin","normal":"+Z","position_mm":4,"ambient_k":293.15,"film_w_m2k":50,"emissivity":0.85}]
 ~~~
 
-The selection covers the whole matching planar face set. Verify the reported area and exclude concealed faces. The model assumes large isothermal surroundings with a view factor of one. A zero coefficient turns off convection and zero emissivity turns off radiation. A face cannot be selected twice or overlap a fixed-temperature member. Positive watts leave the solid.
+The selection covers the whole matching planar face set. The solver clips coincident opposite faces of other members before integration and rejects a fully concealed face. Verify the reported area. Gaps, internal cavities and fluid access still require review. The model assumes large isothermal surroundings with a view factor of one. A zero coefficient turns off convection and zero emissivity turns off radiation. A face cannot be selected twice or overlap a fixed-temperature member. Positive watts leave the solid.
 
 Optional tables override the sourced constants by member. Each row gives temperature in K, conductivity in W/(m K), specific heat in J/(kg K) and instantaneous linear expansion per K. Retain the matching material and source in the properties entry.
 

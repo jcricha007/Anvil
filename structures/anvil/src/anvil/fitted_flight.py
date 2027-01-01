@@ -38,9 +38,16 @@ def combined(root, setup, x, t, bodies, mechanical):
     flight = setup.flight
     combined_load = mechanical.copy()
     audits, seen, reached = [], set(), set()
+    triangles = set()
     for packet in packets(root, flight):
         points = np.asarray(packet["global_point_ids"])
         faces = np.asarray(packet["triangles"])
+        xyz = np.asarray(packet["points_m"], dtype=float)
+        for corners in xyz[faces]:
+            key = tuple(sorted(map(tuple, corners)))
+            if key in triangles:
+                raise ValueError("Overlapping WHISPER triangles with repeated geometry.")
+            triangles.add(key)
         for face in np.sort(points[faces], axis=1):
             key = tuple(face)
             if key in seen:
@@ -48,6 +55,9 @@ def combined(root, setup, x, t, bodies, mechanical):
             seen.add(key)
         forces, audit = transfer(packet, x, t, bodies, targets=flight.targets,
                 gap=flight.max_gap_mm*.001, cosine=flight.minimum_cosine, origin=setup.origin_m)
+        if getattr(flight, "footprints", None):
+            from .surface_masks import check_packet
+            audit["footprint"] = check_packet(packet, flight.footprints[packet["marker"]], audit["coverage"])
         combined_load += forces
         audit["packet_sha256"] = digest(packet)
         reached.update(name for name, v in audit["coverage"].items() if v["points"])
